@@ -321,6 +321,54 @@ The screens were also checked by hand on the simulator in light and dark mode ne
 - Converting other currencies once exchange rates (PR #8) are in `main`.
 - Tell the team about the shared changes: the `settingsRepository` line in `AppCoordinator` (Iryna) and the app icon setting in the project file.
 
+## 2026-12-14: Categories and budgets, notifications, design system (Kristina, Claude Code / Claude Opus 5.5)
+
+**Task.** Kristina's part of the task: a category list (CRUD, icon and colour choice) and a monthly limit screen with a progress bar; remaining, percentage used and overspending; local notifications at 80% and 100% of a limit, scheduled asynchronously with `UNUserNotificationCenter`; tests for the budget maths and its edge cases (zero limit, overspending, new month) and for the notification trigger with a mock; the shared design system (colours, fonts, reusable components, Dark Mode, Dynamic Type). Branch `feature/categories`, not committed or pushed (Kristina's instruction).
+
+**Built.** Details and decisions are in `Features/Categories/NOTES.md`.
+- `DesignSystem/`: `Palette`, `Typography`, `CornerRadius` and more `Spacing`, `CategoryIconView`, `BudgetProgressView`, `CardView`.
+- `Features/Categories/`: `BudgetCalculator` / `BudgetStatus`, `BudgetSummary`, `MoneyText`, `BudgetAlertMonitor`, `BudgetNotifications` (protocol, real scheduler, no-op), three view models, three view controllers, the cell, and the coordinator.
+- `App/` (Iryna's area, two small wiring changes, listed in NOTES for her review): `AppContainer.budgetNotifier`; `AppCoordinator` passes more dependencies to `CategoriesCoordinator`. `Core` is unchanged.
+- Tests: `BudgetCalculatorTests`, `BudgetNotificationTests` (monitor with a mock notifier; scheduler with a mock center), `CategoriesViewModelTests`, `CategoriesCoordinatorTests`, `DesignSystemTests`, `CategoriesUITests` (5 flows). `FeatureViewModelTests` and `FeatureCoordinatorTests` were updated for the new initializers. The existing UI tests pass unchanged: `categories.summary` keeps its identifier and text.
+
+**Mistakes on the way, found by tests or screenshots and fixed.**
+- Amounts showed as "$1,250.5". Now an amount has either no cents or both digits.
+- `@Published` sends before the value changes. The list's cell provider read `viewModel.rows`, so a new category appeared as an empty row and the amounts lagged one update behind (3 UI tests failed). The form's grids had the same problem. The view controllers now use the values their sinks receive.
+- At accessibility text sizes, the icon took the width and "Entertainment" broke mid-word (seen in a screenshot). The row now stacks the icon above the text.
+
+**Proving the new tests can fail.** Each target was broken on purpose and the test run, then the file was restored:
+- Cells reading `viewModel.rows` again: `testListCellsShowTheNewestDataRightAway` failed. Its first version passed even then, because the table wasn't on screen yet; it now lays out the window first.
+- Strong `self` in the monitor's sink: `testMonitorIsDeallocatedWhileRepositoriesLive` failed.
+- No launch baseline: `testBudgetsAlreadyOverAtLaunchDontNotify` failed.
+- `DateInterval.contains`, which includes the next month's first instant: `testNewMonthStartsFromZero` failed (5100 instead of 5000).
+
+**Run** (README command, after `simctl bootstatus -b`, plus `-derivedDataPath`/`-resultBundlePath` in the session scratchpad):
+```
+Executed 130 tests, with 0 failures (0 unexpected)
+Executed 11 tests, with 0 failures (0 unexpected)
+** TEST SUCCEEDED **
+0  BudgetTracker.app 50             91.59% (2789/3045)
+```
+No compiler warnings in project sources.
+
+**Merging `main` (Transactions, PR #9), 2026-12-15.** Git found no conflicts, but the merged app didn't build: Transactions had its own `Features/Transactions/Shared/CategoryIconView.swift`, a second class with the design-system view's name (`Multiple commands produce …/CategoryIconView.stringsdata`). Kristina decided to keep the design-system view and remove the Transactions copy. The design-system view gained `configure(iconName:colorHex:)` with optional values, the same API, so `TransactionCell` is unchanged. Tested first on a throwaway merge in a temporary worktree, then on the branch:
+```
+Executed 189 tests, with 0 failures (0 unexpected)
+Executed 17 tests, with 0 failures (0 unexpected)
+** TEST SUCCEEDED **
+0  BudgetTracker.app ... 91.15% (4285/4701)
+```
+The only compiler warning is in `BudgetTrackerTests/Transactions/Support/MockTransactionRepository.swift:41` (Kseniia's file, left as is). Saved as `artifacts/categories-xcodebuild-test.txt` and `artifacts/categories-coverage.txt`, with 4 simulator screenshots (light, dark, accessibility text size).
+
+**Open PRs.** These conflicts are for whoever merges second:
+- #8 (currency rates): `AppContainer` (keep both `budgetNotifier` and `exchangeRateService`), the README structure line, and this log (keep both entries).
+- #10 (analytics): this log only. Its branch also contains the Transactions copy of `CategoryIconView`; merging `main` after this PR removes it.
+
+**Not verified.**
+- A real notification banner on a device or simulator. The scheduler is tested only against a mock center.
+- VoiceOver with Accessibility Inspector.
+- CI: see the PR's checks.
+
 ## 2026-12-15: exchange rates (Iryna, Claude Code / Claude Opus 5.5)
 
 **Task.** Currency rates through an API (URLSession + Combine, cache, tests with a mocked `URLProtocol`) were in the infrastructure task but skipped for time in Phase 3. Iryna asked for them before the presentation. Branch `infra/currency-rates`, stacked on `fix/flaky-dealloc-test` so its CI does not hit that flaky test.
@@ -356,13 +404,12 @@ NBUExchangeRateService.swift 98.84%, ExchangeRates.swift 100%, SettingsViewModel
 - `AnalyticsCoordinator` and `AppCoordinator` pass `container.exchangeRateService`.
 - Tests: conversion and rounding in `AnalyticsServiceTests` (3 new), the texts in `AnalyticsContentBuilderTests` (1 new), rates arriving and failing in `AnalyticsDashboardViewModelTests` (2 new).
 
-**Run** (CLAUDE.md command, iPhone 17 simulator):
+**Run** (CLAUDE.md command, iPhone 17 simulator), after merging the updated #10 (with #11 Categories and #12):
 ```
-Executed 177 tests, with 0 failures (0 unexpected)
-Executed 15 tests, with 2 failures (0 unexpected)
+Executed 250 tests, with 0 failures (0 unexpected)
+Executed 20 tests, with 2 failures (0 unexpected)
 ** TEST FAILED **
-0  BudgetTracker.app 68             92.84% (4334/4668)
 ```
-The two UI failures were in `TransactionsUITests` (amount typing, delete sheet). Run alone, those two passed and `testSwipeToDeleteRemovesTheRow` failed instead, so these UI tests are timing-sensitive; they were not changed here. In one unit run `TransactionsCoordinatorTests.testAddPresentsAnEmptyFormModally` timed out; 10 runs of that suite alone all passed. Kseniia owns these tests.
+Both UI failures are in `TransactionsUITests` (Kseniia's), which this change does not touch: `testSwipeToDeleteRemovesTheRow` passed 2 of 2 reruns, `testSaveIsDisabledForEmptyOrZeroAmount` passed 1 of 2. Earlier runs failed on other tests in the same file, so these UI tests are timing-sensitive locally. All Analytics unit and UI tests passed. Merge conflicts in `AppContainer.swift`, `README.md` and this log kept both sides (`exchangeRateService` and `budgetNotifier`).
 
-**Not done.** Not pushed and no PR: it depends on PR #8 and PR #10. Open it after both are merged.
+**Not done.** The PR depends on #8 and #10 and is opened as a draft; it is ready once both are merged.

@@ -14,17 +14,21 @@ final class AppContainer {
     let categoryRepository: CategoryRepository
     let settingsRepository: SettingsRepository
     let exchangeRateService: ExchangeRateService
+    /// Budget alerts at 80% / 100%. The real one only on device: under tests a permission prompt would block the UI.
+    let budgetNotifier: BudgetNotificationScheduling
 
     init(
         transactionRepository: TransactionRepository,
         categoryRepository: CategoryRepository,
         settingsRepository: SettingsRepository = InMemorySettingsRepository(),
-        exchangeRateService: ExchangeRateService = FixedExchangeRateService()
+        exchangeRateService: ExchangeRateService = FixedExchangeRateService(),
+        budgetNotifier: BudgetNotificationScheduling = NoBudgetNotifications()
     ) {
         self.transactionRepository = transactionRepository
         self.categoryRepository = categoryRepository
         self.settingsRepository = settingsRepository
         self.exchangeRateService = exchangeRateService
+        self.budgetNotifier = budgetNotifier
     }
 
     /// The container the running app uses: Core Data.
@@ -45,7 +49,8 @@ final class AppContainer {
                 transactionRepository: CoreDataTransactionRepository(stack: stack),
                 categoryRepository: CoreDataCategoryRepository(stack: stack),
                 settingsRepository: isTesting ? InMemorySettingsRepository() : UserDefaultsSettingsRepository(defaults: defaults),
-                exchangeRateService: isTesting ? FixedExchangeRateService() : NBUExchangeRateService(defaults: defaults)
+                exchangeRateService: isTesting ? FixedExchangeRateService() : NBUExchangeRateService(defaults: defaults),
+                budgetNotifier: isTesting ? NoBudgetNotifications() : UserNotificationBudgetScheduler.live()
             )
             if isTesting {
                 try container.seedDemoData()
