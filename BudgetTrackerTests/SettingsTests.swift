@@ -26,7 +26,8 @@ final class SettingsViewModelTests: XCTestCase {
         let viewModel = SettingsViewModel(
             transactionRepository: transactionRepository,
             categoryRepository: categoryRepository,
-            settingsRepository: settings
+            settingsRepository: settings,
+            exchangeRateService: FixedExchangeRateService()
         )
         return (viewModel, categoryRepository)
     }
@@ -90,7 +91,7 @@ final class SettingsViewModelTests: XCTestCase {
         weak var weakPicker: CurrencyPickerViewModel?
 
         autoreleasepool {
-            let settingsViewModel = SettingsViewModel(transactionRepository: transactions, categoryRepository: categories, settingsRepository: settings)
+            let settingsViewModel = SettingsViewModel(transactionRepository: transactions, categoryRepository: categories, settingsRepository: settings, exchangeRateService: FixedExchangeRateService())
             let pickerViewModel = CurrencyPickerViewModel(settingsRepository: settings)
             weakSettings = settingsViewModel
             weakPicker = pickerViewModel

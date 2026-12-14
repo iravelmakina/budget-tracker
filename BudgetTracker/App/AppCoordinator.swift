@@ -65,7 +65,8 @@ final class AppCoordinator {
             navigationController: makeNavigationController(for: .settings),
             transactionRepository: container.transactionRepository,
             categoryRepository: container.categoryRepository,
-            settingsRepository: container.settingsRepository
+            settingsRepository: container.settingsRepository,
+            exchangeRateService: container.exchangeRateService
         )
         transactions.start()
         categories.start()

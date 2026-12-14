@@ -7,24 +7,28 @@ final class SettingsCoordinator {
     private let transactionRepository: TransactionRepository
     private let categoryRepository: CategoryRepository
     private let settingsRepository: SettingsRepository
+    private let exchangeRateService: ExchangeRateService
 
     init(
         navigationController: UINavigationController,
         transactionRepository: TransactionRepository,
         categoryRepository: CategoryRepository,
-        settingsRepository: SettingsRepository
+        settingsRepository: SettingsRepository,
+        exchangeRateService: ExchangeRateService
     ) {
         self.navigationController = navigationController
         self.transactionRepository = transactionRepository
         self.categoryRepository = categoryRepository
         self.settingsRepository = settingsRepository
+        self.exchangeRateService = exchangeRateService
     }
 
     func start() {
         let viewModel = SettingsViewModel(
             transactionRepository: transactionRepository,
             categoryRepository: categoryRepository,
-            settingsRepository: settingsRepository
+            settingsRepository: settingsRepository,
+            exchangeRateService: exchangeRateService
         )
         // `[weak self]`: the view model stores this closure (see TransactionsCoordinator for the cycle).
         viewModel.onSelectBaseCurrency = { [weak self] in

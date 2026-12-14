@@ -27,6 +27,24 @@ final class SettingsUITests: XCTestCase {
         XCTAssertEqual(currencyRow.value as? String, "EUR")
     }
 
+    func testShowsExchangeRatesInTheBaseCurrency() {
+        // UI tests use fixed rates (NBU, 15.12.2026), never the network.
+        let usd = app.cells["settings.rate.USD"]
+        XCTAssertTrue(usd.waitForExistence(timeout: 5))
+        XCTAssertEqual(usd.value as? String, "45.3354 UAH")
+
+        app.cells["settings.baseCurrency"].tap()
+        let euro = app.cells["currency.EUR"]
+        XCTAssertTrue(euro.waitForExistence(timeout: 5))
+        euro.tap()
+
+        // Back on Settings, prices are now in EUR, and the hryvnia has its own row.
+        let hryvnia = app.cells["settings.rate.UAH"]
+        XCTAssertTrue(hryvnia.waitForExistence(timeout: 5))
+        XCTAssertEqual(hryvnia.value as? String, "0.0205 EUR")
+        XCTAssertFalse(app.cells["settings.rate.EUR"].exists)
+    }
+
     func testCancellingClearKeepsData() {
         let storedRow = app.cells["settings.storedData"]
         XCTAssertTrue(storedRow.waitForExistence(timeout: 5))
