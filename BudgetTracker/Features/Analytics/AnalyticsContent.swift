@@ -7,14 +7,16 @@ struct AnalyticsChangeText: Equatable {
 
 struct AnalyticsSlice: Equatable {
     let title: String
+    let iconName: String
+    let colorHex: String?
     let amountText: String
     let percentText: String
     let fraction: Double
-    let toneIndex: Int
 }
 
 struct AnalyticsBar: Equatable {
     let label: String
+    let title: String
     let incomeFraction: Double
     let expensesFraction: Double
     let incomeText: String
@@ -25,7 +27,6 @@ struct AnalyticsBar: Equatable {
 
 struct AnalyticsContent: Equatable {
     let monthTitle: String
-    let yearTitle: String
     let canGoForward: Bool
     let balanceText: String
     let balanceIsNegative: Bool
@@ -45,6 +46,10 @@ struct AnalyticsContent: Equatable {
 
 struct AnalyticsContentBuilder {
     static let maximumSlices = 5
+    static let minusSign = "\u{2212}"
+    static let plusSign = "+"
+    static let otherIconName = "ellipsis"
+    static let uncategorisedIconName = "questionmark"
 
     let calendar: Calendar
     let locale: Locale
@@ -67,10 +72,9 @@ struct AnalyticsContentBuilder {
         let totals = report.totals
 
         return AnalyticsContent(
-            monthTitle: fullMonthName(report.month).uppercased(with: locale),
-            yearTitle: year(report.month),
+            monthTitle: "\(fullMonthName(report.month)) \(year(report.month))",
             canGoForward: report.month < currentMonth,
-            balanceText: money(totals.balance, currencyCode),
+            balanceText: signed(totals.balance, currencyCode, showsPlus: false),
             balanceIsNegative: totals.balance < 0,
             balanceChange: balanceChange(
                 report.comparison.balanceDifference,
@@ -102,32 +106,43 @@ struct AnalyticsContentBuilder {
     }
 
     func money(_ value: Decimal, _ currencyCode: String) -> String {
-        let fractionDigits = isWhole(value) ? 0 : 2
-        return value.formatted(
-            .currency(code: currencyCode)
-                .locale(locale)
-                .precision(.fractionLength(fractionDigits))
-        )
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .currency
+        formatter.locale = locale
+        formatter.currencyCode = currencyCode
+        let magnitude = abs(value)
+        return formatter.string(from: magnitude as NSDecimalNumber) ?? "\(magnitude) \(currencyCode)"
+    }
+
+    func signed(_ value: Decimal, _ currencyCode: String, showsPlus: Bool = true) -> String {
+        let sign: String
+        if value < 0 {
+            sign = Self.minusSign
+        } else if value > 0 && showsPlus {
+            sign = Self.plusSign
+        } else {
+            sign = ""
+        }
+        return sign + money(value, currencyCode)
     }
 
     private func percentChange(_ change: Decimal?, shortName: String, fullName: String) -> AnalyticsChangeText {
-        let shortUpper = shortName.uppercased(with: locale)
         guard let change else {
-            return AnalyticsChangeText(text: "NO DATA FOR \(shortUpper)", accessibilityText: "No data for \(fullName)")
+            return AnalyticsChangeText(text: "No data for \(shortName)", accessibilityText: "No data for \(fullName)")
         }
         let percent = rounded(abs(change))
         let percentText = NSDecimalNumber(decimal: percent).stringValue
         if percent == 0 {
-            return AnalyticsChangeText(text: "= SAME AS \(shortUpper)", accessibilityText: "Same as \(fullName)")
+            return AnalyticsChangeText(text: "Same as \(shortName)", accessibilityText: "Same as \(fullName)")
         }
         if change > 0 {
             return AnalyticsChangeText(
-                text: "▲ \(percentText)% VS \(shortUpper)",
+                text: "\(Self.plusSign)\(percentText)% vs \(shortName)",
                 accessibilityText: "Up \(percentText) percent compared with \(fullName)"
             )
         }
         return AnalyticsChangeText(
-            text: "▼ \(percentText)% VS \(shortUpper)",
+            text: "\(Self.minusSign)\(percentText)% vs \(shortName)",
             accessibilityText: "Down \(percentText) percent compared with \(fullName)"
         )
     }
@@ -139,49 +154,53 @@ struct AnalyticsContentBuilder {
         shortName: String,
         fullName: String
     ) -> AnalyticsChangeText {
-        let shortUpper = shortName.uppercased(with: locale)
         guard hasPreviousData else {
-            return AnalyticsChangeText(text: "NO DATA FOR \(shortUpper)", accessibilityText: "No data for \(fullName)")
+            return AnalyticsChangeText(text: "No data for \(shortName)", accessibilityText: "No data for \(fullName)")
         }
         if difference == 0 {
-            return AnalyticsChangeText(text: "= SAME AS \(shortUpper)", accessibilityText: "Same as \(fullName)")
+            return AnalyticsChangeText(text: "Same as \(shortName)", accessibilityText: "Same as \(fullName)")
         }
-        let amount = money(abs(difference), currencyCode)
-        if difference > 0 {
-            return AnalyticsChangeText(
-                text: "▲ \(amount) VS \(shortUpper)",
-                accessibilityText: "\(amount) more than in \(fullName)"
-            )
-        }
+        let amount = money(difference, currencyCode)
         return AnalyticsChangeText(
-            text: "▼ \(amount) VS \(shortUpper)",
-            accessibilityText: "\(amount) less than in \(fullName)"
+            text: "\(signed(difference, currencyCode)) vs \(shortName)",
+            accessibilityText: difference > 0 ? "\(amount) more than in \(fullName)" : "\(amount) less than in \(fullName)"
         )
     }
 
     private func slices(for categories: [CategorySpending], currencyCode: String) -> [AnalyticsSlice] {
-        let visible: [(title: String, amount: Decimal, share: Decimal)]
-        let named = categories.map { (title: $0.category?.name ?? "Uncategorised", amount: $0.amount, share: $0.share) }
+        typealias Item = (title: String, iconName: String, colorHex: String?, amount: Decimal, share: Decimal)
+        let named: [Item] = categories.map {
+            (
+                title: $0.category?.name ?? "Uncategorised",
+                iconName: $0.category?.iconName ?? Self.uncategorisedIconName,
+                colorHex: $0.category?.colorHex,
+                amount: $0.amount,
+                share: $0.share
+            )
+        }
+        let visible: [Item]
         if named.count > Self.maximumSlices {
-            let head = named.prefix(Self.maximumSlices - 1)
             let tail = named.dropFirst(Self.maximumSlices - 1)
-            let other = (
+            let other: Item = (
                 title: "Other",
+                iconName: Self.otherIconName,
+                colorHex: nil,
                 amount: tail.map(\.amount).reduce(0, +),
                 share: tail.map(\.share).reduce(0, +)
             )
-            visible = Array(head) + [other]
+            visible = Array(named.prefix(Self.maximumSlices - 1)) + [other]
         } else {
             visible = named
         }
 
-        return visible.enumerated().map { index, item in
+        return visible.map { item in
             AnalyticsSlice(
                 title: item.title,
+                iconName: item.iconName,
+                colorHex: item.colorHex,
                 amountText: money(item.amount, currencyCode),
                 percentText: percentText(item.share),
-                fraction: NSDecimalNumber(decimal: item.share).doubleValue,
-                toneIndex: index
+                fraction: NSDecimalNumber(decimal: item.share).doubleValue
             )
         }
     }
@@ -202,19 +221,17 @@ struct AnalyticsContentBuilder {
     private func skippedText(_ count: Int) -> String? {
         switch count {
         case 0: return nil
-        case 1: return "1 record in another currency is not counted"
-        default: return "\(count) records in other currencies are not counted"
+        case 1: return "1 record in another currency is not counted."
+        default: return "\(count) records in other currencies are not counted."
         }
     }
 
     private func trendTitle(_ trend: [MonthTotals]) -> String {
         guard let first = trend.first?.month, let last = trend.last?.month else { return "" }
-        let firstShort = shortMonthName(first).uppercased(with: locale)
-        let lastShort = shortMonthName(last).uppercased(with: locale)
         if year(first) == year(last) {
-            return "\(firstShort) → \(lastShort) \(year(last))"
+            return "\(shortMonthName(first)) – \(shortMonthName(last)) \(year(last))"
         }
-        return "\(firstShort) \(year(first)) → \(lastShort) \(year(last))"
+        return "\(shortMonthName(first)) \(year(first)) – \(shortMonthName(last)) \(year(last))"
     }
 
     private func trendScaleText(_ trend: [MonthTotals]) -> String {
@@ -227,11 +244,12 @@ struct AnalyticsContentBuilder {
             let incomeText = money(totals.income, currencyCode)
             let expensesText = money(totals.expenses, currencyCode)
             return AnalyticsBar(
-                label: shortMonthName(totals.month).uppercased(with: locale),
+                label: shortMonthName(totals.month),
+                title: "\(fullMonthName(totals.month)) \(year(totals.month))",
                 incomeFraction: fraction(totals.income, of: scale),
                 expensesFraction: fraction(totals.expenses, of: scale),
-                incomeText: incomeText,
-                expensesText: expensesText,
+                incomeText: (totals.income > 0 ? Self.plusSign : "") + incomeText,
+                expensesText: (totals.expenses > 0 ? Self.minusSign : "") + expensesText,
                 accessibilityLabel: "\(fullMonthName(totals.month)) \(year(totals.month)): income \(incomeText), expenses \(expensesText)",
                 isSelected: totals.month == selectedMonth
             )
@@ -252,10 +270,6 @@ struct AnalyticsContentBuilder {
         var output = Decimal()
         NSDecimalRound(&output, &input, 0, .plain)
         return output
-    }
-
-    private func isWhole(_ value: Decimal) -> Bool {
-        rounded(value) == value
     }
 
     private func fullMonthName(_ date: Date) -> String {

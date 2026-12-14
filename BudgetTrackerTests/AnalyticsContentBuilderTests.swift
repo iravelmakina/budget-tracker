@@ -50,20 +50,23 @@ final class AnalyticsContentBuilderTests: XCTestCase {
         Transaction(amount: amount, currencyCode: "UAH", type: .income, categoryID: UUID(), date: date)
     }
 
-    func testMoneyShowsCentsOnlyWhenNeeded() {
-        XCTAssertEqual(plain(builder.money(42000, "UAH")), "UAH 42,000")
+    func testMoneyUsesCurrencyFormatAndMinusSign() {
+        XCTAssertEqual(plain(builder.money(42000, "UAH")), "UAH 42,000.00")
         XCTAssertEqual(plain(builder.money(Decimal(string: "1250.5")!, "UAH")), "UAH 1,250.50")
-        XCTAssertEqual(plain(builder.money(-300, "UAH")), "-UAH 300")
+        XCTAssertEqual(plain(builder.money(-300, "UAH")), "UAH 300.00")
+        XCTAssertEqual(plain(builder.signed(-300, "UAH")), "\u{2212}UAH 300.00")
+        XCTAssertEqual(plain(builder.signed(300, "UAH")), "+UAH 300.00")
+        XCTAssertEqual(plain(builder.signed(300, "UAH", showsPlus: false)), "UAH 300.00")
+        XCTAssertEqual(plain(builder.signed(0, "UAH")), "UAH 0.00")
     }
 
     func testMonthTitleAndForwardLimit() {
         let current = content([], month: date(2026, 12, 3))
         let past = content([], month: date(2026, 11, 3))
 
-        XCTAssertEqual(current.monthTitle, "DECEMBER")
-        XCTAssertEqual(current.yearTitle, "2026")
+        XCTAssertEqual(current.monthTitle, "December 2026")
         XCTAssertFalse(current.canGoForward)
-        XCTAssertEqual(past.monthTitle, "NOVEMBER")
+        XCTAssertEqual(past.monthTitle, "November 2026")
         XCTAssertTrue(past.canGoForward)
     }
 
@@ -76,11 +79,12 @@ final class AnalyticsContentBuilderTests: XCTestCase {
             expense(1500, groceries.id, date(2026, 12, 5))
         ], categories: [groceries])
 
-        XCTAssertEqual(content.incomeChange.text, "= SAME AS NOV")
-        XCTAssertEqual(content.expensesChange.text, "▼ 25% VS NOV")
+        XCTAssertEqual(content.incomeChange.text, "Same as Nov")
+        XCTAssertEqual(content.expensesChange.text, "\u{2212}25% vs Nov")
         XCTAssertEqual(content.expensesChange.accessibilityText, "Down 25 percent compared with November")
-        XCTAssertEqual(plain(content.balanceChange.text), "▲ UAH 500 VS NOV")
-        XCTAssertEqual(plain(content.balanceText), "UAH 38,500")
+        XCTAssertEqual(plain(content.balanceChange.text), "+UAH 500.00 vs Nov")
+        XCTAssertEqual(plain(content.balanceChange.accessibilityText), "UAH 500.00 more than in November")
+        XCTAssertEqual(plain(content.balanceText), "UAH 38,500.00")
         XCTAssertFalse(content.balanceIsNegative)
     }
 
@@ -88,10 +92,10 @@ final class AnalyticsContentBuilderTests: XCTestCase {
         let groceries = category("Groceries")
         let content = content([expense(Decimal(string: "120.75")!, groceries.id, date(2026, 12, 5))], categories: [groceries])
 
-        XCTAssertEqual(content.incomeChange.text, "NO DATA FOR NOV")
-        XCTAssertEqual(content.expensesChange.text, "NO DATA FOR NOV")
+        XCTAssertEqual(content.incomeChange.text, "No data for Nov")
+        XCTAssertEqual(content.expensesChange.text, "No data for Nov")
         XCTAssertEqual(content.balanceChange.accessibilityText, "No data for November")
-        XCTAssertEqual(plain(content.balanceText), "-UAH 120.75")
+        XCTAssertEqual(plain(content.balanceText), "\u{2212}UAH 120.75")
         XCTAssertTrue(content.balanceIsNegative)
         XCTAssertNil(content.emptyText)
     }
@@ -106,9 +110,10 @@ final class AnalyticsContentBuilderTests: XCTestCase {
 
         XCTAssertEqual(slices.map(\.title), ["A", "B", "C", "D", "Other"])
         XCTAssertEqual(slices.map(\.percentText), ["50%", "20%", "10%", "10%", "10%"])
-        XCTAssertEqual(slices.map(\.toneIndex), [0, 1, 2, 3, 4])
+        XCTAssertEqual(slices.map(\.colorHex), ["#787878", "#787878", "#787878", "#787878", nil])
+        XCTAssertEqual(slices.map(\.iconName), ["circle", "circle", "circle", "circle", AnalyticsContentBuilder.otherIconName])
         XCTAssertEqual(slices.map(\.fraction).reduce(0, +), 1, accuracy: 0.000_001)
-        XCTAssertEqual(plain(slices[4].amountText), "UAH 100")
+        XCTAssertEqual(plain(slices[4].amountText), "UAH 100.00")
     }
 
     func testMissingCategoryAndTinyShares() {
@@ -120,6 +125,8 @@ final class AnalyticsContentBuilderTests: XCTestCase {
 
         XCTAssertEqual(content.slices.map(\.title), ["Groceries", "Uncategorised"])
         XCTAssertEqual(content.slices.map(\.percentText), ["100%", "<1%"])
+        XCTAssertEqual(content.slices[1].iconName, AnalyticsContentBuilder.uncategorisedIconName)
+        XCTAssertNil(content.slices[1].colorHex)
     }
 
     func testEmptyAndSkippedTexts() {
@@ -133,8 +140,8 @@ final class AnalyticsContentBuilderTests: XCTestCase {
             expense(5, groceries.id, date(2026, 12, 2), currency: "EUR"),
             expense(6, groceries.id, date(2026, 12, 3), currency: "USD")
         ])
-        XCTAssertEqual(one.skippedText, "1 record in another currency is not counted")
-        XCTAssertEqual(two.skippedText, "2 records in other currencies are not counted")
+        XCTAssertEqual(one.skippedText, "1 record in another currency is not counted.")
+        XCTAssertEqual(two.skippedText, "2 records in other currencies are not counted.")
         XCTAssertEqual(one.emptyText, "No records in December")
     }
 
@@ -146,22 +153,27 @@ final class AnalyticsContentBuilderTests: XCTestCase {
             income(20000, date(2026, 12, 2))
         ], categories: [groceries])
 
-        XCTAssertEqual(content.trendTitle, "JUL → DEC 2026")
+        XCTAssertEqual(content.trendTitle, "Jul – Dec 2026")
         XCTAssertEqual(content.trendScaleText, "40K")
-        XCTAssertEqual(content.trendBars.map(\.label), ["JUL", "AUG", "SEP", "OCT", "NOV", "DEC"])
+        XCTAssertEqual(content.trendBars.map(\.label), ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])
+        XCTAssertEqual(content.trendBars[4].title, "November 2026")
+        XCTAssertEqual(plain(content.trendBars[4].incomeText), "+UAH 40,000.00")
+        XCTAssertEqual(plain(content.trendBars[4].expensesText), "\u{2212}UAH 10,000.00")
+        XCTAssertEqual(plain(content.trendBars[0].incomeText), "UAH 0.00")
+        XCTAssertEqual(plain(content.trendBars[0].expensesText), "UAH 0.00")
         XCTAssertEqual(content.trendBars.map(\.incomeFraction), [0, 0, 0, 0, 1, 0.5])
         XCTAssertEqual(content.trendBars.map(\.expensesFraction), [0, 0, 0, 0, 0.25, 0])
         XCTAssertEqual(content.trendBars.map(\.isSelected), [false, false, false, false, false, true])
         XCTAssertEqual(
             plain(content.trendBars[4].accessibilityLabel),
-            "November 2026: income UAH 40,000, expenses UAH 10,000"
+            "November 2026: income UAH 40,000.00, expenses UAH 10,000.00"
         )
     }
 
     func testTrendTitleAcrossYearsAndEmptyScale() {
         let content = content([], month: date(2027, 2, 10), currentMonth: date(2027, 2, 10))
 
-        XCTAssertEqual(content.trendTitle, "SEP 2026 → FEB 2027")
+        XCTAssertEqual(content.trendTitle, "Sep 2026 – Feb 2027")
         XCTAssertEqual(content.trendScaleText, "0")
         XCTAssertTrue(content.trendBars.allSatisfy { $0.incomeFraction == 0 && $0.expensesFraction == 0 })
     }

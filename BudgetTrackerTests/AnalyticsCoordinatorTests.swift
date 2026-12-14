@@ -71,7 +71,7 @@ final class AnalyticsCoordinatorTests: XCTestCase {
         trends.loadViewIfNeeded()
         let title = try XCTUnwrap(findView(UILabel.self, identifier: "trends.title", in: trends.view))
 
-        let rendered = NSPredicate { _, _ in title.text?.contains("→") == true }
+        let rendered = NSPredicate { _, _ in title.text?.contains("–") == true }
         wait(for: [XCTNSPredicateExpectation(predicate: rendered, object: nil)], timeout: 2)
     }
 

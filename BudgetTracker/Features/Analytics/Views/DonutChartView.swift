@@ -7,7 +7,7 @@ final class DonutChartView: UIView {
     }
 
     let valueLabel = UILabel()
-    let captionLabel = MonoLabel()
+    let captionLabel = AnalyticsTheme.label(.footnote, color: AnalyticsTheme.secondaryText)
 
     var lineWidth: CGFloat = 22 {
         didSet { setNeedsLayout() }
@@ -35,7 +35,7 @@ final class DonutChartView: UIView {
         segmentsLayer.mask = revealMask
         layer.addSublayer(segmentsLayer)
 
-        valueLabel.font = AnalyticsTheme.displayFont(size: 30, textStyle: .title1)
+        valueLabel.font = AnalyticsTheme.moneyFont(.title2, size: 22)
         valueLabel.adjustsFontForContentSizeCategory = true
         valueLabel.textColor = AnalyticsTheme.primaryText
         valueLabel.textAlignment = .center

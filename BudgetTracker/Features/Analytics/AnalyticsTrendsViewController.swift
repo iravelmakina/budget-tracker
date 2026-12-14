@@ -8,8 +8,7 @@ final class AnalyticsTrendsViewController: UIViewController {
 
     private let scrollView = UIScrollView()
     private let contentStack = UIStackView()
-    private let captionLabel = MonoLabel()
-    private let titleLabel = UILabel()
+    private let titleLabel = AnalyticsTheme.label(.headline)
     private let chart = BarChartView()
     private let monthsStack = UIStackView()
 
@@ -26,7 +25,7 @@ final class AnalyticsTrendsViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = AnalyticsTheme.background
-        AnalyticsButtons.applyNavigationStyle(to: navigationItem, title: "Analytics / Trends")
+        navigationItem.largeTitleDisplayMode = .never
         buildLayout()
         bind()
     }
@@ -37,7 +36,7 @@ final class AnalyticsTrendsViewController: UIViewController {
         view.addSubview(scrollView)
 
         contentStack.axis = .vertical
-        contentStack.spacing = 12
+        contentStack.spacing = 20
         contentStack.translatesAutoresizingMaskIntoConstraints = false
         scrollView.addSubview(contentStack)
 
@@ -46,72 +45,71 @@ final class AnalyticsTrendsViewController: UIViewController {
             scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             scrollView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            contentStack.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor, constant: 8),
+            contentStack.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor, constant: Spacing.medium),
             contentStack.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor, constant: -Spacing.large),
-            contentStack.leadingAnchor.constraint(equalTo: scrollView.frameLayoutGuide.leadingAnchor, constant: Spacing.medium),
-            contentStack.trailingAnchor.constraint(equalTo: scrollView.frameLayoutGuide.trailingAnchor, constant: -Spacing.medium)
+            contentStack.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: AnalyticsTheme.screenInset),
+            contentStack.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -AnalyticsTheme.screenInset)
         ])
 
-        captionLabel.monoText = "[ 05 ] Last 6 months"
-        titleLabel.font = AnalyticsTheme.displayFont(size: 44, textStyle: .largeTitle)
-        titleLabel.adjustsFontForContentSizeCategory = true
-        titleLabel.textColor = AnalyticsTheme.primaryText
-        titleLabel.adjustsFontSizeToFitWidth = true
-        titleLabel.minimumScaleFactor = 0.5
         titleLabel.accessibilityTraits = .header
         titleLabel.accessibilityIdentifier = "trends.title"
 
-        let header = UIStackView(arrangedSubviews: [captionLabel, titleLabel, makeLegend()])
-        header.axis = .vertical
-        header.spacing = 6
-        header.setCustomSpacing(14, after: titleLabel)
-        contentStack.addArrangedSubview(header)
-        contentStack.setCustomSpacing(20, after: header)
-
         let chartCard = AnalyticsCardView()
-        let chartCaption = MonoLabel()
-        chartCaption.monoText = "[ 06 ] Income vs expenses"
         chart.translatesAutoresizingMaskIntoConstraints = false
-        chart.heightAnchor.constraint(equalToConstant: 240).isActive = true
+        chart.heightAnchor.constraint(equalToConstant: 220).isActive = true
         chart.accessibilityIdentifier = "trends.chart"
-        [chartCaption, chart].forEach(chartCard.contentStack.addArrangedSubview)
-        contentStack.addArrangedSubview(chartCard)
+        [makeLegend(), chart].forEach(chartCard.contentStack.addArrangedSubview)
+        contentStack.addArrangedSubview(section(header: titleLabel, content: chartCard))
 
-        let monthsCard = AnalyticsCardView(spacing: 0)
-        let monthsCaption = MonoLabel()
-        monthsCaption.monoText = "[ 07 ] By month"
+        let monthsHeader = AnalyticsTheme.label(.headline)
+        monthsHeader.text = "By month"
+        monthsHeader.accessibilityTraits = .header
+        let monthsCard = AnalyticsCardView(spacing: 0, padding: 4)
         monthsStack.axis = .vertical
-        monthsCard.contentStack.addArrangedSubview(monthsCaption)
-        monthsCard.contentStack.setCustomSpacing(8, after: monthsCaption)
         monthsCard.contentStack.addArrangedSubview(monthsStack)
-        contentStack.addArrangedSubview(monthsCard)
+        contentStack.addArrangedSubview(section(header: monthsHeader, content: monthsCard))
+    }
+
+    private func section(header: UILabel, content: UIView) -> UIView {
+        let headerContainer = UIView()
+        header.translatesAutoresizingMaskIntoConstraints = false
+        headerContainer.addSubview(header)
+        NSLayoutConstraint.activate([
+            header.topAnchor.constraint(equalTo: headerContainer.topAnchor),
+            header.bottomAnchor.constraint(equalTo: headerContainer.bottomAnchor),
+            header.leadingAnchor.constraint(equalTo: headerContainer.leadingAnchor, constant: AnalyticsTheme.cardPadding),
+            header.trailingAnchor.constraint(equalTo: headerContainer.trailingAnchor, constant: -AnalyticsTheme.cardPadding)
+        ])
+        let stack = UIStackView(arrangedSubviews: [headerContainer, content])
+        stack.axis = .vertical
+        stack.spacing = Spacing.small
+        return stack
     }
 
     private func makeLegend() -> UIView {
         let legend = UIStackView(arrangedSubviews: [
-            legendItem(title: "Income", color: AnalyticsTheme.accent),
+            legendItem(title: "Income", color: AnalyticsTheme.income),
             legendItem(title: "Expenses", color: AnalyticsTheme.expenses),
             UIView()
         ])
-        legend.spacing = 16
+        legend.spacing = Spacing.medium
         legend.alignment = .center
         return legend
     }
 
     private func legendItem(title: String, color: UIColor) -> UIView {
-        let swatch = UIView()
-        swatch.backgroundColor = color
-        swatch.layer.cornerRadius = 2
-        swatch.translatesAutoresizingMaskIntoConstraints = false
+        let dot = UIView()
+        dot.backgroundColor = color
+        dot.layer.cornerRadius = 4
+        dot.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
-            swatch.widthAnchor.constraint(equalToConstant: 10),
-            swatch.heightAnchor.constraint(equalToConstant: 10)
+            dot.widthAnchor.constraint(equalToConstant: 8),
+            dot.heightAnchor.constraint(equalToConstant: 8)
         ])
-        let label = MonoLabel()
-        label.monoColor = AnalyticsTheme.primaryText
-        label.monoText = title
+        let label = AnalyticsTheme.label(.footnote, color: AnalyticsTheme.secondaryText)
+        label.text = title
         label.numberOfLines = 1
-        let item = UIStackView(arrangedSubviews: [swatch, label])
+        let item = UIStackView(arrangedSubviews: [dot, label])
         item.spacing = 6
         item.alignment = .center
         return item
@@ -146,58 +144,43 @@ final class AnalyticsTrendsViewController: UIViewController {
 
         monthsStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         for (index, bar) in content.trendBars.reversed().enumerated() {
-            monthsStack.addArrangedSubview(AnalyticsMonthRow(bar: bar, showsDivider: index > 0))
+            if index > 0 {
+                monthsStack.addArrangedSubview(AnalyticsSeparatorView())
+            }
+            monthsStack.addArrangedSubview(AnalyticsMonthRow(bar: bar))
         }
     }
 }
 
 final class AnalyticsMonthRow: UIView {
-    init(bar: AnalyticsBar, showsDivider: Bool) {
+    init(bar: AnalyticsBar) {
         super.init(frame: .zero)
 
-        let monthLabel = MonoLabel(size: 12, weight: .bold)
-        monthLabel.monoColor = bar.isSelected ? AnalyticsTheme.onAccent : AnalyticsTheme.primaryText
-        monthLabel.monoText = bar.label
-        monthLabel.numberOfLines = 1
-        monthLabel.textAlignment = .center
-        let monthPill = UIView()
-        monthPill.backgroundColor = bar.isSelected ? AnalyticsTheme.accent : .clear
-        monthPill.layer.cornerRadius = 11
-        monthLabel.translatesAutoresizingMaskIntoConstraints = false
-        monthPill.addSubview(monthLabel)
-        monthPill.translatesAutoresizingMaskIntoConstraints = false
+        let monthLabel = AnalyticsTheme.label(.body, weight: bar.isSelected ? .semibold : nil)
+        monthLabel.text = bar.title
 
-        let incomeLabel = valueLabel(text: "+ \(bar.incomeText)", color: AnalyticsTheme.primaryText)
-        let expensesLabel = valueLabel(text: "− \(bar.expensesText)", color: AnalyticsTheme.secondaryText)
+        let incomeLabel = AnalyticsTheme.moneyLabel(.body, size: 17)
+        incomeLabel.text = bar.incomeText
+        incomeLabel.textColor = bar.incomeFraction > 0 ? AnalyticsTheme.income : AnalyticsTheme.secondaryText
+        incomeLabel.textAlignment = .right
+        let expensesLabel = AnalyticsTheme.moneyLabel(.subheadline, size: 15, weight: .regular)
+        expensesLabel.text = bar.expensesText
+        expensesLabel.textColor = AnalyticsTheme.secondaryText
+        expensesLabel.textAlignment = .right
         let values = UIStackView(arrangedSubviews: [incomeLabel, expensesLabel])
         values.axis = .vertical
         values.alignment = .trailing
         values.spacing = 2
+        values.setContentCompressionResistancePriority(.required, for: .horizontal)
 
-        let row = UIStackView(arrangedSubviews: [monthPill, UIView(), values])
+        let row = UIStackView(arrangedSubviews: [monthLabel, values])
         row.alignment = .center
         row.spacing = 12
         row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
-
-        let divider = UIView()
-        divider.backgroundColor = AnalyticsTheme.grid
-        divider.isHidden = !showsDivider
-        divider.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(divider)
-
         NSLayoutConstraint.activate([
-            monthLabel.topAnchor.constraint(equalTo: monthPill.topAnchor, constant: 4),
-            monthLabel.bottomAnchor.constraint(equalTo: monthPill.bottomAnchor, constant: -4),
-            monthLabel.leadingAnchor.constraint(equalTo: monthPill.leadingAnchor, constant: 10),
-            monthLabel.trailingAnchor.constraint(equalTo: monthPill.trailingAnchor, constant: -10),
-            monthPill.widthAnchor.constraint(greaterThanOrEqualToConstant: 56),
-            divider.topAnchor.constraint(equalTo: topAnchor),
-            divider.leadingAnchor.constraint(equalTo: leadingAnchor),
-            divider.trailingAnchor.constraint(equalTo: trailingAnchor),
-            divider.heightAnchor.constraint(equalToConstant: 1),
-            row.topAnchor.constraint(equalTo: topAnchor, constant: 12),
-            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -12),
+            row.topAnchor.constraint(equalTo: topAnchor, constant: 10),
+            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -10),
             row.leadingAnchor.constraint(equalTo: leadingAnchor),
             row.trailingAnchor.constraint(equalTo: trailingAnchor)
         ])
@@ -209,14 +192,5 @@ final class AnalyticsMonthRow: UIView {
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
-    }
-
-    private func valueLabel(text: String, color: UIColor) -> UILabel {
-        let label = MonoLabel(size: 12, weight: .semibold)
-        label.monoColor = color
-        label.monoText = text
-        label.numberOfLines = 1
-        label.textAlignment = .right
-        return label
     }
 }

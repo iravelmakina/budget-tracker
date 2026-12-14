@@ -86,7 +86,7 @@ final class AnalyticsDashboardViewModelTests: XCTestCase {
         wait(for: [expectation], timeout: 2)
 
         XCTAssertTrue(deliveredOnMain)
-        XCTAssertEqual(plain(viewModel.content?.expensesText), "UAH 100")
+        XCTAssertEqual(plain(viewModel.content?.expensesText), "UAH 100.00")
     }
 
     func testAggregationRunsOnTheInjectedQueue() {
@@ -115,7 +115,7 @@ final class AnalyticsDashboardViewModelTests: XCTestCase {
         viewModel.showNextMonth()
 
         XCTAssertEqual(viewModel.selectedMonth, firstOfDecember)
-        XCTAssertEqual(waitForContent(of: viewModel)?.monthTitle, "DECEMBER")
+        XCTAssertEqual(waitForContent(of: viewModel)?.monthTitle, "December 2026")
     }
 
     func testSwitchingMonthsRecomputesTheDashboard() throws {
@@ -124,24 +124,24 @@ final class AnalyticsDashboardViewModelTests: XCTestCase {
             Transaction(amount: 100, currencyCode: "UAH", type: .expense, categoryID: UUID(), date: date(2026, 12, 2))
         ])
         let viewModel = makeViewModel(transactions: transactions)
-        waitForContent(of: viewModel) { $0.monthTitle == "DECEMBER" }
+        waitForContent(of: viewModel) { $0.monthTitle == "December 2026" }
 
         viewModel.showPreviousMonth()
-        let november = try XCTUnwrap(waitForContent(of: viewModel) { $0.monthTitle == "NOVEMBER" })
-        XCTAssertEqual(plain(november.expensesText), "UAH 300")
+        let november = try XCTUnwrap(waitForContent(of: viewModel) { $0.monthTitle == "November 2026" })
+        XCTAssertEqual(plain(november.expensesText), "UAH 300.00")
         XCTAssertTrue(november.canGoForward)
         XCTAssertTrue(viewModel.canGoForward)
 
         viewModel.showNextMonth()
-        let december = try XCTUnwrap(waitForContent(of: viewModel) { $0.monthTitle == "DECEMBER" })
-        XCTAssertEqual(plain(december.expensesText), "UAH 100")
+        let december = try XCTUnwrap(waitForContent(of: viewModel) { $0.monthTitle == "December 2026" })
+        XCTAssertEqual(plain(december.expensesText), "UAH 100.00")
         XCTAssertFalse(december.canGoForward)
 
         viewModel.showPreviousMonth()
         viewModel.showPreviousMonth()
-        waitForContent(of: viewModel) { $0.monthTitle == "OCTOBER" }
+        waitForContent(of: viewModel) { $0.monthTitle == "October 2026" }
         viewModel.showCurrentMonth()
-        XCTAssertNotNil(waitForContent(of: viewModel) { $0.monthTitle == "DECEMBER" })
+        XCTAssertNotNil(waitForContent(of: viewModel) { $0.monthTitle == "December 2026" })
     }
 
     func testRepositoryAndCurrencyChangesUpdateTheDashboard() throws {
@@ -153,12 +153,12 @@ final class AnalyticsDashboardViewModelTests: XCTestCase {
         try transactions.add(Transaction(amount: 250, currencyCode: "UAH", type: .income, categoryID: UUID(), date: now))
         try transactions.add(Transaction(amount: 40, currencyCode: "EUR", type: .expense, categoryID: UUID(), date: now))
         let withIncome = try XCTUnwrap(waitForContent(of: viewModel) { $0.incomeText.contains("250") && $0.skippedText != nil })
-        XCTAssertEqual(withIncome.skippedText, "1 record in another currency is not counted")
+        XCTAssertEqual(withIncome.skippedText, "1 record in another currency is not counted.")
 
         settings.setBaseCurrency("EUR")
         let inEuro = try XCTUnwrap(waitForContent(of: viewModel) { $0.expensesText.contains("40") })
-        XCTAssertEqual(plain(inEuro.expensesText), "€40")
-        XCTAssertEqual(inEuro.skippedText, "1 record in another currency is not counted")
+        XCTAssertEqual(plain(inEuro.expensesText), "€40.00")
+        XCTAssertEqual(inEuro.skippedText, "1 record in another currency is not counted.")
     }
 
     func testTrendsTappedCallsCoordinatorClosure() {

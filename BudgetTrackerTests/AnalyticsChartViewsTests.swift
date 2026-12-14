@@ -78,39 +78,43 @@ final class AnalyticsChartViewsTests: XCTestCase {
         XCTAssertEqual(chart.barHeight(for: 2, plotHeight: 100), 100)
     }
 
-    func testMonoLabelUppercasesWithTracking() throws {
-        let label = MonoLabel()
-
-        label.monoText = "[ 01 ] Income"
-
-        XCTAssertEqual(label.attributedText?.string, "[ 01 ] INCOME")
-        let kern = try XCTUnwrap(label.attributedText?.attribute(.kern, at: 0, effectiveRange: nil) as? CGFloat)
-        XCTAssertEqual(kern, AnalyticsTheme.monoKern)
-        XCTAssertEqual(label.accessibilityLabel, "[ 01 ] Income")
-
-        label.monoText = nil
-        XCTAssertNil(label.attributedText?.string.nilIfEmpty)
+    func testThemeUsesSystemColorsAndCategoryColors() {
+        XCTAssertEqual(AnalyticsTheme.background, .systemGroupedBackground)
+        XCTAssertEqual(AnalyticsTheme.card, .secondarySystemGroupedBackground)
+        XCTAssertEqual(AnalyticsTheme.income, .systemGreen)
+        XCTAssertEqual(AnalyticsTheme.categoryColor(hex: "#34C759"), UIColor(hex: "#34C759"))
+        XCTAssertEqual(AnalyticsTheme.categoryColor(hex: nil), AnalyticsTheme.otherCategory)
+        XCTAssertEqual(AnalyticsTheme.categoryColor(hex: "not a color"), AnalyticsTheme.otherCategory)
     }
 
-    func testThemeColorsFollowInterfaceStyle() {
-        let dark = UITraitCollection(userInterfaceStyle: .dark)
-        let light = UITraitCollection(userInterfaceStyle: .light)
-
-        XCTAssertEqual(AnalyticsTheme.background.resolvedColor(with: dark), UIColor(hex: "#0B0B0B"))
-        XCTAssertEqual(AnalyticsTheme.background.resolvedColor(with: light), UIColor(hex: "#F4F4F2"))
-        XCTAssertEqual(AnalyticsTheme.sliceColor(at: 0), AnalyticsTheme.accent)
-        XCTAssertEqual(AnalyticsTheme.sliceColor(at: AnalyticsTheme.sliceTones.count), AnalyticsTheme.accent)
-    }
-
-    func testCardUsesRoundedCornersAndHairlineBorder() {
+    func testCardLooksLikeAnInsetGroupedSection() {
         let card = AnalyticsCardView()
 
+        XCTAssertEqual(card.backgroundColor, AnalyticsTheme.card)
         XCTAssertEqual(card.layer.cornerRadius, AnalyticsTheme.cornerRadius)
-        XCTAssertEqual(card.layer.borderWidth, 1)
         XCTAssertEqual(card.layer.cornerCurve, .continuous)
+    }
+
+    func testCategoryIconUsesTheCategoryColorAndSymbol() {
+        let icon = AnalyticsCategoryIconView()
+
+        icon.configure(iconName: "cart.fill", colorHex: "#34C759")
+        XCTAssertEqual(icon.backgroundColor, UIColor(hex: "#34C759"))
+
+        icon.configure(iconName: "no.such.symbol", colorHex: nil)
+        XCTAssertEqual(icon.backgroundColor, AnalyticsTheme.otherCategory)
+        XCTAssertNotNil((icon.subviews.first as? UIImageView)?.image)
+    }
+
+    func testDisclosureButtonHighlightsLikeATableRow() {
+        let button = AnalyticsDisclosureButton(systemImage: "chart.bar.fill", title: "Trends", subtitle: "Last 6 months")
+
+        button.isHighlighted = true
+        XCTAssertEqual(button.backgroundColor, .systemFill)
+        button.isHighlighted = false
+        XCTAssertEqual(button.backgroundColor, AnalyticsTheme.card)
+        XCTAssertTrue(button.accessibilityTraits.contains(.button))
+        XCTAssertEqual(button.accessibilityLabel, "Trends")
     }
 }
 
-private extension String {
-    var nilIfEmpty: String? { isEmpty ? nil : self }
-}

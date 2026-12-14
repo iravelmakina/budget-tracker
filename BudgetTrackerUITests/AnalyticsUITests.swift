@@ -31,11 +31,14 @@ final class AnalyticsUITests: XCTestCase {
 
         let trends = app.buttons["analytics.trends"]
         XCTAssertTrue(trends.waitForExistence(timeout: 5))
+        app.swipeUp()
+        expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: trends)
+        waitForExpectations(timeout: 5)
         trends.tap()
 
         let title = app.staticTexts["trends.title"]
         XCTAssertTrue(title.waitForExistence(timeout: 5))
-        XCTAssertTrue(title.label.contains("→"))
+        XCTAssertTrue(title.label.contains("–"))
     }
 
     func testDashboardShowsSeedTotals() {

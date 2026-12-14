@@ -9,28 +9,28 @@ final class AnalyticsViewController: UIViewController {
     private let scrollView = UIScrollView()
     private let contentStack = UIStackView()
 
-    private let periodLabel = MonoLabel()
-    private let monthLabel = UILabel()
-    private let yearLabel = MonoLabel(size: 13, textStyle: .footnote, weight: .bold)
-    private let previousButton = AnalyticsButtons.outlinedCircle(systemImage: "chevron.left", accessibilityLabel: "Previous month")
-    private let nextButton = AnalyticsButtons.outlinedCircle(systemImage: "chevron.right", accessibilityLabel: "Next month")
+    private let monthLabel = AnalyticsTheme.label(.headline)
+    private let previousButton = AnalyticsViewController.chevronButton(systemImage: "chevron.left", label: "Previous month")
+    private let nextButton = AnalyticsViewController.chevronButton(systemImage: "chevron.right", label: "Next month")
 
-    private let balanceCaption = MonoLabel()
-    private let balanceLabel = UILabel()
-    private let balanceChangeLabel = MonoLabel()
-
+    private let balanceBlock = UIStackView()
+    private let balanceLabel = AnalyticsTheme.moneyLabel(.largeTitle, size: 34, weight: .bold)
+    private let balanceChangeLabel = AnalyticsTheme.label(.footnote, color: AnalyticsTheme.secondaryText)
     private let totalsStack = UIStackView()
-    private let incomeCard = AnalyticsTotalCardView(caption: "[ 02 ] Income", markerColor: AnalyticsTheme.accent)
-    private let expensesCard = AnalyticsTotalCardView(caption: "[ 03 ] Expenses", markerColor: AnalyticsTheme.expenses)
+    private let incomeColumn = AnalyticsTotalColumn(title: "Income", valueColor: AnalyticsTheme.income)
+    private let expensesColumn = AnalyticsTotalColumn(title: "Expenses", valueColor: AnalyticsTheme.primaryText)
 
-    private let categoryCard = AnalyticsCardView(spacing: 16)
-    private let categoryCaption = MonoLabel()
     private let donutChart = DonutChartView()
+    private let donutHolder = UIView()
     private let legendStack = UIStackView()
-    private let emptyLabel = UILabel()
+    private let emptyLabel = AnalyticsTheme.label(.body, color: AnalyticsTheme.secondaryText)
 
-    private let trendsButton = AnalyticsButtons.accentPill(title: "Trends · 6 months", systemImage: "arrow.right")
-    private let skippedLabel = MonoLabel()
+    private let trendsButton = AnalyticsDisclosureButton(
+        systemImage: "chart.bar.fill",
+        title: "Trends",
+        subtitle: "Income and expenses, last 6 months"
+    )
+    private let skippedLabel = AnalyticsTheme.label(.footnote, color: AnalyticsTheme.secondaryText)
 
     init(viewModel: AnalyticsDashboardViewModel) {
         self.viewModel = viewModel
@@ -45,7 +45,7 @@ final class AnalyticsViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = AnalyticsTheme.background
-        AnalyticsButtons.applyNavigationStyle(to: navigationItem, title: "Analytics / Monthly")
+        navigationItem.largeTitleDisplayMode = .always
         buildLayout()
         bind()
     }
@@ -56,7 +56,7 @@ final class AnalyticsViewController: UIViewController {
         view.addSubview(scrollView)
 
         contentStack.axis = .vertical
-        contentStack.spacing = 12
+        contentStack.spacing = 20
         contentStack.alpha = 0
         contentStack.translatesAutoresizingMaskIntoConstraints = false
         scrollView.addSubview(contentStack)
@@ -66,35 +66,23 @@ final class AnalyticsViewController: UIViewController {
             scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             scrollView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            contentStack.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor, constant: 8),
+            contentStack.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor, constant: Spacing.small),
             contentStack.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor, constant: -Spacing.large),
-            contentStack.leadingAnchor.constraint(equalTo: scrollView.frameLayoutGuide.leadingAnchor, constant: Spacing.medium),
-            contentStack.trailingAnchor.constraint(equalTo: scrollView.frameLayoutGuide.trailingAnchor, constant: -Spacing.medium)
+            contentStack.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: AnalyticsTheme.screenInset),
+            contentStack.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -AnalyticsTheme.screenInset)
         ])
 
-        contentStack.addArrangedSubview(makePeriodHeader())
-        contentStack.setCustomSpacing(28, after: contentStack.arrangedSubviews[0])
-        contentStack.addArrangedSubview(makeBalanceBlock())
-        contentStack.setCustomSpacing(24, after: contentStack.arrangedSubviews[1])
-
-        totalsStack.spacing = 12
-        totalsStack.distribution = .fillEqually
-        totalsStack.addArrangedSubview(incomeCard)
-        totalsStack.addArrangedSubview(expensesCard)
-        incomeCard.accessibilityIdentifier = "analytics.income"
-        expensesCard.accessibilityIdentifier = "analytics.expenses"
-        contentStack.addArrangedSubview(totalsStack)
-
-        contentStack.addArrangedSubview(makeCategoryCard())
-        contentStack.setCustomSpacing(20, after: categoryCard)
+        contentStack.addArrangedSubview(makeMonthCard())
+        contentStack.addArrangedSubview(makeSummaryCard())
+        contentStack.addArrangedSubview(makeSection(title: "Spending by category", content: makeCategoryCard()))
 
         trendsButton.accessibilityIdentifier = "analytics.trends"
         trendsButton.addAction(UIAction { [weak self] _ in self?.viewModel.trendsTapped() }, for: .touchUpInside)
         contentStack.addArrangedSubview(trendsButton)
 
-        skippedLabel.textAlignment = .center
         skippedLabel.accessibilityIdentifier = "analytics.skipped"
-        contentStack.addArrangedSubview(skippedLabel)
+        skippedLabel.isHidden = true
+        contentStack.addArrangedSubview(indented(skippedLabel))
 
         updateTotalsAxis()
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (controller: AnalyticsViewController, _: UITraitCollection) in
@@ -102,96 +90,95 @@ final class AnalyticsViewController: UIViewController {
         }
     }
 
-    private func makePeriodHeader() -> UIView {
-        periodLabel.monoText = "[ 00 ] Period"
-
-        monthLabel.font = AnalyticsTheme.displayFont(size: 44, textStyle: .largeTitle)
-        monthLabel.adjustsFontForContentSizeCategory = true
-        monthLabel.textColor = AnalyticsTheme.primaryText
-        monthLabel.adjustsFontSizeToFitWidth = true
-        monthLabel.minimumScaleFactor = 0.6
+    private func makeMonthCard() -> UIView {
+        let card = AnalyticsCardView(padding: 6)
+        monthLabel.textAlignment = .center
         monthLabel.accessibilityIdentifier = "analytics.month"
         monthLabel.accessibilityTraits = .header
-
-        yearLabel.monoColor = AnalyticsTheme.secondaryText
-        yearLabel.numberOfLines = 1
-
-        let titleStack = UIStackView(arrangedSubviews: [periodLabel, monthLabel, yearLabel])
-        titleStack.axis = .vertical
-        titleStack.spacing = 2
-        titleStack.setCustomSpacing(6, after: periodLabel)
 
         previousButton.accessibilityIdentifier = "analytics.previousMonth"
         nextButton.accessibilityIdentifier = "analytics.nextMonth"
         previousButton.addAction(UIAction { [weak self] _ in self?.viewModel.showPreviousMonth() }, for: .touchUpInside)
         nextButton.addAction(UIAction { [weak self] _ in self?.viewModel.showNextMonth() }, for: .touchUpInside)
 
-        let buttons = UIStackView(arrangedSubviews: [previousButton, nextButton])
-        buttons.spacing = 8
-        buttons.alignment = .center
-
-        let row = UIStackView(arrangedSubviews: [titleStack, buttons])
-        row.alignment = .bottom
-        row.spacing = 12
-        titleStack.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        buttons.setContentHuggingPriority(.required, for: .horizontal)
-        buttons.setContentCompressionResistancePriority(.required, for: .horizontal)
-        return row
+        let row = UIStackView(arrangedSubviews: [previousButton, monthLabel, nextButton])
+        row.alignment = .center
+        row.spacing = Spacing.small
+        card.contentStack.addArrangedSubview(row)
+        return card
     }
 
-    private func makeBalanceBlock() -> UIView {
-        let divider = UIView()
-        divider.backgroundColor = AnalyticsTheme.grid
-        divider.heightAnchor.constraint(equalToConstant: 1).isActive = true
+    private func makeSummaryCard() -> UIView {
+        let card = AnalyticsCardView(spacing: 14)
 
-        balanceCaption.monoText = "[ 01 ] Balance"
-        balanceLabel.font = AnalyticsTheme.displayFont(size: 64, textStyle: .largeTitle)
-        balanceLabel.adjustsFontForContentSizeCategory = true
-        balanceLabel.textColor = AnalyticsTheme.primaryText
-        balanceLabel.adjustsFontSizeToFitWidth = true
-        balanceLabel.minimumScaleFactor = 0.4
-        balanceLabel.numberOfLines = 1
-        balanceChangeLabel.monoColor = AnalyticsTheme.primaryText
+        let balanceTitle = AnalyticsTheme.label(.subheadline, color: AnalyticsTheme.secondaryText)
+        balanceTitle.text = "Balance"
+        balanceBlock.axis = .vertical
+        balanceBlock.spacing = 2
+        [balanceTitle, balanceLabel, balanceChangeLabel].forEach(balanceBlock.addArrangedSubview)
+        balanceBlock.isAccessibilityElement = true
+        balanceBlock.accessibilityIdentifier = "analytics.balance"
 
-        let stack = UIStackView(arrangedSubviews: [divider, balanceCaption, balanceLabel, balanceChangeLabel])
-        stack.axis = .vertical
-        stack.spacing = 4
-        stack.setCustomSpacing(14, after: divider)
-        stack.isAccessibilityElement = true
-        stack.accessibilityIdentifier = "analytics.balance"
-        return stack
+        totalsStack.spacing = Spacing.medium
+        totalsStack.distribution = .fillEqually
+        totalsStack.alignment = .top
+        incomeColumn.accessibilityIdentifier = "analytics.income"
+        expensesColumn.accessibilityIdentifier = "analytics.expenses"
+        totalsStack.addArrangedSubview(incomeColumn)
+        totalsStack.addArrangedSubview(expensesColumn)
+
+        [balanceBlock, AnalyticsSeparatorView(), totalsStack].forEach(card.contentStack.addArrangedSubview)
+        return card
     }
 
     private func makeCategoryCard() -> UIView {
-        categoryCaption.monoText = "[ 04 ] By category"
+        let card = AnalyticsCardView(spacing: Spacing.medium)
 
         donutChart.translatesAutoresizingMaskIntoConstraints = false
-        donutChart.captionLabel.monoText = "Spent"
+        donutChart.captionLabel.text = "Spent"
         donutChart.accessibilityIdentifier = "analytics.categories"
-        donutChart.accessibilityLabel = "Expenses by category"
-        let donutHolder = UIView()
+        donutChart.accessibilityLabel = "Spending by category"
         donutHolder.addSubview(donutChart)
         NSLayoutConstraint.activate([
-            donutChart.topAnchor.constraint(equalTo: donutHolder.topAnchor, constant: 4),
-            donutChart.bottomAnchor.constraint(equalTo: donutHolder.bottomAnchor, constant: -4),
+            donutChart.topAnchor.constraint(equalTo: donutHolder.topAnchor, constant: Spacing.small),
+            donutChart.bottomAnchor.constraint(equalTo: donutHolder.bottomAnchor),
             donutChart.centerXAnchor.constraint(equalTo: donutHolder.centerXAnchor),
-            donutChart.widthAnchor.constraint(equalToConstant: 216),
+            donutChart.widthAnchor.constraint(equalToConstant: 200),
             donutChart.heightAnchor.constraint(equalTo: donutChart.widthAnchor)
         ])
 
         legendStack.axis = .vertical
-        legendStack.spacing = 0
 
-        emptyLabel.font = AnalyticsTheme.bodyFont()
-        emptyLabel.adjustsFontForContentSizeCategory = true
-        emptyLabel.textColor = AnalyticsTheme.secondaryText
         emptyLabel.textAlignment = .center
-        emptyLabel.numberOfLines = 0
         emptyLabel.accessibilityIdentifier = "analytics.empty"
         emptyLabel.isHidden = true
 
-        [categoryCaption, donutHolder, legendStack, emptyLabel].forEach(categoryCard.contentStack.addArrangedSubview)
-        return categoryCard
+        [donutHolder, legendStack, emptyLabel].forEach(card.contentStack.addArrangedSubview)
+        return card
+    }
+
+    private func makeSection(title: String, content: UIView) -> UIView {
+        let header = AnalyticsTheme.label(.headline)
+        header.text = title
+        header.accessibilityTraits = .header
+        let stack = UIStackView(arrangedSubviews: [indented(header), content])
+        stack.axis = .vertical
+        stack.spacing = Spacing.small
+        return stack
+    }
+
+    private func indented(_ view: UIView) -> UIView {
+        let container = UIView()
+        view.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(view)
+        NSLayoutConstraint.activate([
+            view.topAnchor.constraint(equalTo: container.topAnchor),
+            view.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            view.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: AnalyticsTheme.cardPadding),
+            view.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -AnalyticsTheme.cardPadding)
+        ])
+        container.isHidden = view.isHidden
+        return container
     }
 
     private func bind() {
@@ -204,38 +191,37 @@ final class AnalyticsViewController: UIViewController {
     }
 
     private func render(_ content: AnalyticsContent) {
-        let monthChanged = renderedMonthTitle != "\(content.monthTitle) \(content.yearTitle)"
-        renderedMonthTitle = "\(content.monthTitle) \(content.yearTitle)"
+        let monthChanged = renderedMonthTitle != content.monthTitle
+        renderedMonthTitle = content.monthTitle
 
         monthLabel.text = content.monthTitle
-        monthLabel.accessibilityLabel = "\(content.monthTitle.capitalized) \(content.yearTitle)"
-        yearLabel.monoText = content.yearTitle
         nextButton.isEnabled = content.canGoForward
 
         balanceLabel.text = content.balanceText
-        balanceChangeLabel.monoText = content.balanceChange.text
-        balanceChangeLabel.monoColor = content.balanceIsNegative ? AnalyticsTheme.secondaryText : AnalyticsTheme.primaryText
-        let balanceStack = balanceLabel.superview
-        balanceStack?.accessibilityLabel = "Balance"
-        balanceStack?.accessibilityValue = "\(content.balanceText). \(content.balanceChange.accessibilityText)"
+        balanceLabel.textColor = content.balanceIsNegative ? .systemRed : AnalyticsTheme.primaryText
+        balanceChangeLabel.text = content.balanceChange.text
+        balanceBlock.accessibilityLabel = "Balance"
+        balanceBlock.accessibilityValue = "\(content.balanceText). \(content.balanceChange.accessibilityText)"
 
-        incomeCard.configure(value: content.incomeText, change: content.incomeChange)
-        expensesCard.configure(value: content.expensesText, change: content.expensesChange)
+        incomeColumn.configure(value: content.incomeText, change: content.incomeChange)
+        expensesColumn.configure(value: content.expensesText, change: content.expensesChange)
 
         donutChart.valueLabel.text = content.totalExpensesText
         donutChart.setSegments(
-            content.slices.map { .init(fraction: CGFloat($0.fraction), color: AnalyticsTheme.sliceColor(at: $0.toneIndex)) },
+            content.slices.map { .init(fraction: CGFloat($0.fraction), color: AnalyticsTheme.categoryColor(hex: $0.colorHex)) },
             animated: monthChanged
         )
         donutChart.accessibilityValue = content.slices.isEmpty
             ? content.emptyText
             : content.slices.map { "\($0.title) \($0.percentText), \($0.amountText)" }.joined(separator: "; ")
+        donutHolder.isHidden = content.slices.isEmpty
         renderLegend(content.slices)
         emptyLabel.text = content.emptyText
         emptyLabel.isHidden = content.emptyText == nil
 
-        skippedLabel.monoText = content.skippedText
+        skippedLabel.text = content.skippedText
         skippedLabel.isHidden = content.skippedText == nil
+        skippedLabel.superview?.isHidden = content.skippedText == nil
 
         if contentStack.alpha == 0 {
             UIView.animate(withDuration: 0.25) { self.contentStack.alpha = 1 }
@@ -245,9 +231,10 @@ final class AnalyticsViewController: UIViewController {
     private func renderLegend(_ slices: [AnalyticsSlice]) {
         legendStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         for (index, slice) in slices.enumerated() {
-            let row = AnalyticsLegendRow(slice: slice, color: AnalyticsTheme.sliceColor(at: slice.toneIndex))
-            row.showsDivider = index > 0
-            legendStack.addArrangedSubview(row)
+            if index > 0 {
+                legendStack.addArrangedSubview(AnalyticsSeparatorView(leadingInset: 44))
+            }
+            legendStack.addArrangedSubview(AnalyticsLegendRow(slice: slice))
         }
         legendStack.isHidden = slices.isEmpty
     }
@@ -255,40 +242,47 @@ final class AnalyticsViewController: UIViewController {
     private func updateTotalsAxis() {
         totalsStack.axis = traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? .vertical : .horizontal
     }
+
+    private static func chevronButton(systemImage: String, label: String) -> UIButton {
+        var configuration = UIButton.Configuration.plain()
+        configuration.image = UIImage(systemName: systemImage, withConfiguration: UIImage.SymbolConfiguration(weight: .semibold))
+        let button = UIButton(configuration: configuration)
+        button.accessibilityLabel = label
+        button.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            button.widthAnchor.constraint(equalToConstant: 44),
+            button.heightAnchor.constraint(equalToConstant: 44)
+        ])
+        button.setContentHuggingPriority(.required, for: .horizontal)
+        return button
+    }
 }
 
-final class AnalyticsTotalCardView: AnalyticsCardView {
-    private let valueLabel = UILabel()
-    private let changeLabel = MonoLabel(size: 10)
-    private let caption: String
+final class AnalyticsTotalColumn: UIView {
+    private let title: String
+    private let valueLabel = AnalyticsTheme.moneyLabel(.title3, size: 20)
+    private let changeLabel = AnalyticsTheme.label(.footnote, color: AnalyticsTheme.secondaryText)
 
-    init(caption: String, markerColor: UIColor) {
-        self.caption = caption
-        super.init(spacing: 6)
+    init(title: String, valueColor: UIColor) {
+        self.title = title
+        super.init(frame: .zero)
+        let titleLabel = AnalyticsTheme.label(.subheadline, color: AnalyticsTheme.secondaryText)
+        titleLabel.text = title
+        valueLabel.textColor = valueColor
 
-        let marker = UIView()
-        marker.backgroundColor = markerColor
-        marker.layer.cornerRadius = 4
-        marker.translatesAutoresizingMaskIntoConstraints = false
+        let stack = UIStackView(arrangedSubviews: [titleLabel, valueLabel, changeLabel])
+        stack.axis = .vertical
+        stack.spacing = 2
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(stack)
         NSLayoutConstraint.activate([
-            marker.widthAnchor.constraint(equalToConstant: 8),
-            marker.heightAnchor.constraint(equalToConstant: 8)
+            stack.topAnchor.constraint(equalTo: topAnchor),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor),
+            stack.bottomAnchor.constraint(equalTo: bottomAnchor)
         ])
-        let captionLabel = MonoLabel()
-        captionLabel.monoText = caption
-        let header = UIStackView(arrangedSubviews: [marker, captionLabel])
-        header.spacing = 8
-        header.alignment = .center
-
-        valueLabel.font = AnalyticsTheme.displayFont(size: 30, textStyle: .title1)
-        valueLabel.adjustsFontForContentSizeCategory = true
-        valueLabel.textColor = AnalyticsTheme.primaryText
-        valueLabel.adjustsFontSizeToFitWidth = true
-        valueLabel.minimumScaleFactor = 0.5
-
-        [header, valueLabel, changeLabel].forEach(contentStack.addArrangedSubview)
-        contentStack.setCustomSpacing(12, after: header)
         isAccessibilityElement = true
+        accessibilityLabel = title
     }
 
     required init?(coder: NSCoder) {
@@ -297,71 +291,39 @@ final class AnalyticsTotalCardView: AnalyticsCardView {
 
     func configure(value: String, change: AnalyticsChangeText) {
         valueLabel.text = value
-        changeLabel.monoText = change.text
-        accessibilityLabel = caption.replacingOccurrences(of: #"^\[ \d+ \] "#, with: "", options: .regularExpression)
+        changeLabel.text = change.text
         accessibilityValue = "\(value). \(change.accessibilityText)"
     }
 }
 
 final class AnalyticsLegendRow: UIView {
-    private let divider = UIView()
-
-    var showsDivider = false {
-        didSet { divider.isHidden = !showsDivider }
-    }
-
-    init(slice: AnalyticsSlice, color: UIColor) {
+    init(slice: AnalyticsSlice) {
         super.init(frame: .zero)
-        let swatch = UIView()
-        swatch.backgroundColor = color
-        swatch.layer.cornerRadius = 3
-        swatch.layer.borderWidth = 1
-        swatch.layer.borderColor = AnalyticsTheme.cardBorder.resolvedColor(with: traitCollection).cgColor
-        swatch.translatesAutoresizingMaskIntoConstraints = false
+        let icon = AnalyticsCategoryIconView()
+        icon.configure(iconName: slice.iconName, colorHex: slice.colorHex)
 
-        let nameLabel = UILabel()
+        let nameLabel = AnalyticsTheme.label(.body)
         nameLabel.text = slice.title
-        nameLabel.font = AnalyticsTheme.bodyFont(weight: .medium)
-        nameLabel.adjustsFontForContentSizeCategory = true
-        nameLabel.textColor = AnalyticsTheme.primaryText
-        nameLabel.numberOfLines = 0
+        let percentLabel = AnalyticsTheme.label(.subheadline, color: AnalyticsTheme.secondaryText)
+        percentLabel.text = slice.percentText
+        let texts = UIStackView(arrangedSubviews: [nameLabel, percentLabel])
+        texts.axis = .vertical
+        texts.spacing = 2
 
-        let percentLabel = MonoLabel(size: 11, weight: .bold)
-        percentLabel.monoColor = AnalyticsTheme.primaryText
-        percentLabel.monoText = slice.percentText
-        percentLabel.numberOfLines = 1
-        let amountLabel = MonoLabel()
-        amountLabel.monoText = slice.amountText
-        amountLabel.numberOfLines = 1
+        let amountLabel = AnalyticsTheme.moneyLabel(.body, size: 17)
+        amountLabel.text = slice.amountText
         amountLabel.textAlignment = .right
+        amountLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        amountLabel.setContentHuggingPriority(.required, for: .horizontal)
 
-        let values = UIStackView(arrangedSubviews: [percentLabel, amountLabel])
-        values.axis = .vertical
-        values.alignment = .trailing
-        values.spacing = 2
-        values.setContentCompressionResistancePriority(.required, for: .horizontal)
-        values.setContentHuggingPriority(.required, for: .horizontal)
-
-        let row = UIStackView(arrangedSubviews: [swatch, nameLabel, values])
+        let row = UIStackView(arrangedSubviews: [icon, texts, amountLabel])
         row.spacing = 12
         row.alignment = .center
         row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
-
-        divider.backgroundColor = AnalyticsTheme.grid
-        divider.isHidden = true
-        divider.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(divider)
-
         NSLayoutConstraint.activate([
-            swatch.widthAnchor.constraint(equalToConstant: 12),
-            swatch.heightAnchor.constraint(equalToConstant: 12),
-            divider.topAnchor.constraint(equalTo: topAnchor),
-            divider.leadingAnchor.constraint(equalTo: leadingAnchor),
-            divider.trailingAnchor.constraint(equalTo: trailingAnchor),
-            divider.heightAnchor.constraint(equalToConstant: 1),
-            row.topAnchor.constraint(equalTo: topAnchor, constant: 12),
-            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -12),
+            row.topAnchor.constraint(equalTo: topAnchor, constant: 10),
+            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -10),
             row.leadingAnchor.constraint(equalTo: leadingAnchor),
             row.trailingAnchor.constraint(equalTo: trailingAnchor)
         ])
@@ -369,12 +331,76 @@ final class AnalyticsLegendRow: UIView {
         isAccessibilityElement = true
         accessibilityLabel = slice.title
         accessibilityValue = "\(slice.percentText), \(slice.amountText)"
-        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (row: AnalyticsLegendRow, _: UITraitCollection) in
-            swatch.layer.borderColor = AnalyticsTheme.cardBorder.resolvedColor(with: row.traitCollection).cgColor
-        }
     }
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+}
+
+final class AnalyticsDisclosureButton: UIButton {
+    init(systemImage: String, title: String, subtitle: String) {
+        super.init(frame: .zero)
+        backgroundColor = AnalyticsTheme.card
+        layer.cornerRadius = AnalyticsTheme.cornerRadius
+        layer.cornerCurve = .continuous
+
+        let iconBackground = UIView()
+        iconBackground.backgroundColor = .systemBlue
+        iconBackground.layer.cornerRadius = 8
+        iconBackground.layer.cornerCurve = .continuous
+        let icon = UIImageView(image: UIImage(systemName: systemImage))
+        icon.tintColor = .white
+        icon.contentMode = .scaleAspectFit
+        icon.translatesAutoresizingMaskIntoConstraints = false
+        iconBackground.addSubview(icon)
+        iconBackground.translatesAutoresizingMaskIntoConstraints = false
+
+        let titleLabel = AnalyticsTheme.label(.body)
+        titleLabel.text = title
+        let subtitleLabel = AnalyticsTheme.label(.subheadline, color: AnalyticsTheme.secondaryText)
+        subtitleLabel.text = subtitle
+        let texts = UIStackView(arrangedSubviews: [titleLabel, subtitleLabel])
+        texts.axis = .vertical
+        texts.spacing = 2
+
+        let chevron = UIImageView(image: UIImage(systemName: "chevron.right"))
+        chevron.tintColor = .tertiaryLabel
+        chevron.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .footnote, scale: .medium)
+        chevron.setContentHuggingPriority(.required, for: .horizontal)
+
+        let row = UIStackView(arrangedSubviews: [iconBackground, texts, chevron])
+        row.spacing = 12
+        row.alignment = .center
+        row.isUserInteractionEnabled = false
+        row.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(row)
+
+        NSLayoutConstraint.activate([
+            iconBackground.widthAnchor.constraint(equalToConstant: 32),
+            iconBackground.heightAnchor.constraint(equalToConstant: 32),
+            icon.centerXAnchor.constraint(equalTo: iconBackground.centerXAnchor),
+            icon.centerYAnchor.constraint(equalTo: iconBackground.centerYAnchor),
+            icon.widthAnchor.constraint(equalToConstant: 18),
+            icon.heightAnchor.constraint(equalToConstant: 18),
+            row.topAnchor.constraint(equalTo: topAnchor, constant: 12),
+            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -12),
+            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: AnalyticsTheme.cardPadding),
+            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -AnalyticsTheme.cardPadding),
+            heightAnchor.constraint(greaterThanOrEqualToConstant: 56)
+        ])
+
+        isAccessibilityElement = true
+        accessibilityLabel = title
+        accessibilityHint = subtitle
+        accessibilityTraits = .button
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override var isHighlighted: Bool {
+        didSet { backgroundColor = isHighlighted ? .systemFill : AnalyticsTheme.card }
     }
 }

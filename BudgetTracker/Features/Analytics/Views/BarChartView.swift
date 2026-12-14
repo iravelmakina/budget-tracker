@@ -10,10 +10,10 @@ final class BarChartView: UIView {
     }
 
     private let gridLayer = CAShapeLayer()
-    private let scaleLabel = MonoLabel(size: 10)
+    private let scaleLabel = AnalyticsTheme.label(.caption2, color: AnalyticsTheme.secondaryText)
     private var incomeLayers: [CAShapeLayer] = []
     private var expenseLayers: [CAShapeLayer] = []
-    private var monthLabels: [MonoLabel] = []
+    private var monthLabels: [UILabel] = []
     private var monthPills: [UIView] = []
     private(set) var groups: [Group] = []
     private var needsGrowAnimation = false
@@ -43,7 +43,7 @@ final class BarChartView: UIView {
 
     func setGroups(_ groups: [Group], scaleText: String, animated: Bool) {
         self.groups = groups
-        scaleLabel.monoText = scaleText
+        scaleLabel.text = scaleText
         (incomeLayers + expenseLayers).forEach { $0.removeFromSuperlayer() }
         (monthLabels as [UIView] + monthPills).forEach { $0.removeFromSuperview() }
 
@@ -51,15 +51,18 @@ final class BarChartView: UIView {
         expenseLayers = groups.map { _ in makeBarLayer() }
         monthPills = groups.map { group in
             let pill = UIView()
-            pill.backgroundColor = AnalyticsTheme.accent
+            pill.backgroundColor = AnalyticsTheme.track
             pill.isHidden = !group.isSelected
             addSubview(pill)
             return pill
         }
         monthLabels = groups.map { group in
-            let label = MonoLabel(size: 10, weight: group.isSelected ? .bold : .medium)
-            label.monoColor = group.isSelected ? AnalyticsTheme.onAccent : AnalyticsTheme.secondaryText
-            label.monoText = group.label
+            let label = AnalyticsTheme.label(
+                .caption1,
+                weight: group.isSelected ? .semibold : nil,
+                color: group.isSelected ? AnalyticsTheme.primaryText : AnalyticsTheme.secondaryText
+            )
+            label.text = group.label
             label.textAlignment = .center
             label.numberOfLines = 1
             addSubview(label)
@@ -97,7 +100,7 @@ final class BarChartView: UIView {
         let columnWidth = plot.width / CGFloat(count)
         let barWidth = min(max(columnWidth * 0.22, 4), 18)
         let barGap = min(4, columnWidth * 0.05)
-        let incomeColor = AnalyticsTheme.accent.resolvedColor(with: traitCollection).cgColor
+        let incomeColor = AnalyticsTheme.income.resolvedColor(with: traitCollection).cgColor
         let expensesColor = AnalyticsTheme.expenses.resolvedColor(with: traitCollection).cgColor
 
         for (index, group) in groups.enumerated() {
