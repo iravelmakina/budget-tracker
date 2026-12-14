@@ -13,8 +13,8 @@ Evidence behind the claims in `AGENT_WORKLOG.md`. These are real outputs, not ha
 | `phase3-settings-screen.png` | Simulator screenshot (iPhone 17) of the new Settings screen with the on-device data. |
 | `review-fixes-xcodebuild-test.txt` | Run after the review fixes (branch `infra/review-fixes`): 55 unit + 6 UI tests passed. |
 | `review-fixes-coverage.txt` | Coverage from that run: 94.75% (1156/1220 lines), per file. |
-| `categories-xcodebuild-test.txt` | Run after the Categories feature (branch `feature/categories`, Kristina): 130 unit + 11 UI tests passed. |
-| `categories-coverage.txt` | Coverage from that run: 91.59% (2789/3045 lines), per file. |
+| `categories-xcodebuild-test.txt` | Run after the Categories feature merged with `main` (branch `feature/categories`, Kristina): 189 unit + 17 UI tests passed. |
+| `categories-coverage.txt` | Coverage from that run: 91.15% (4285/4701) lines, per file. |
 | `categories-list-light.png`, `categories-budget-dark.png`, `categories-form-light.png` | Simulator screenshots (iPhone 17) of the category list, the budget screen in Dark Mode, and the add form. |
 | `categories-list-accessibility-xl.png` | The list at the Accessibility Extra Large text size: icon above the text, nothing cut off. |
 

@@ -310,10 +310,23 @@ Executed 11 tests, with 0 failures (0 unexpected)
 ** TEST SUCCEEDED **
 0  BudgetTracker.app 50             91.59% (2789/3045)
 ```
-No compiler warnings in project sources. Saved as `artifacts/categories-xcodebuild-test.txt` and `artifacts/categories-coverage.txt`, with 4 simulator screenshots (light, dark, accessibility text size).
+No compiler warnings in project sources.
+
+**Merging `main` (Transactions, PR #9), 2026-12-15.** Git found no conflicts, but the merged app didn't build: Transactions had its own `Features/Transactions/Shared/CategoryIconView.swift`, a second class with the design-system view's name (`Multiple commands produce …/CategoryIconView.stringsdata`). Kristina decided to keep the design-system view and remove the Transactions copy. The design-system view gained `configure(iconName:colorHex:)` with optional values, the same API, so `TransactionCell` is unchanged. Tested first on a throwaway merge in a temporary worktree, then on the branch:
+```
+Executed 189 tests, with 0 failures (0 unexpected)
+Executed 17 tests, with 0 failures (0 unexpected)
+** TEST SUCCEEDED **
+0  BudgetTracker.app ... 91.15% (4285/4701)
+```
+The only compiler warning is in `BudgetTrackerTests/Transactions/Support/MockTransactionRepository.swift:41` (Kseniia's file, left as is). Saved as `artifacts/categories-xcodebuild-test.txt` and `artifacts/categories-coverage.txt`, with 4 simulator screenshots (light, dark, accessibility text size).
+
+**Open PRs.** These conflicts are for whoever merges second:
+- #8 (currency rates): `AppContainer` (keep both `budgetNotifier` and `exchangeRateService`), the README structure line, and this log (keep both entries).
+- #10 (analytics): this log only. Its branch also contains the Transactions copy of `CategoryIconView`; merging `main` after this PR removes it.
 
 **Not verified.**
 - A real notification banner on a device or simulator. The scheduler is tested only against a mock center.
 - VoiceOver with Accessibility Inspector.
-- CI: nothing is pushed.
+- CI: see the PR's checks.
 

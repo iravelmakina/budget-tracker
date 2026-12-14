@@ -28,7 +28,7 @@ Notes for this feature only (decisions, open questions, agent hints). Only the o
 - `Palette`: semantic, Dark-Mode-aware colours (`positive`, `warning`, `negative`, `surface`, …) and the 13 category colours. A stored hex matching a palette colour's light **or** dark value is drawn as the adaptive system colour (the seed data stores some dark values).
 - `Typography`: Dynamic Type fonts with weights, monospaced digits for money, `UILabel(style:weight:color:)`.
 - `Spacing` (+ `xSmall`, `xLarge`), `CornerRadius`.
-- Views: `CategoryIconView`, `BudgetProgressView` (status is always also in text, never colour only), `CardView`.
+- Views: `CategoryIconView` (also used by Transactions' `TransactionCell`: `init()` + `configure(iconName:colorHex:)`, which accepts a missing category), `BudgetProgressView` (status is always also in text, never colour only), `CardView`.
 - At accessibility text sizes, rows and headers stack vertically; icons and bars grow, up to twice their size.
 
 ## Gotcha
@@ -37,4 +37,5 @@ Notes for this feature only (decisions, open questions, agent hints). Only the o
 ## Changes outside this folder (for Iryna)
 - `App/AppContainer.swift`: a new `budgetNotifier` (the real scheduler on device, `NoBudgetNotifications` under tests).
 - `App/AppCoordinator.swift`: `CategoriesCoordinator` now also gets the transaction and settings repositories and the notifier.
+- `Features/Transactions/Shared/CategoryIconView.swift` removed (it duplicated the design-system class name). Kseniia's code is otherwise unchanged.
 - `Core` is unchanged.
