@@ -341,3 +341,25 @@ Executed 7 tests, with 0 failures (0 unexpected)
 0  BudgetTracker.app 57             84.54% (2489/2944)
 ```
 App coverage fell from 96% because the new screens are only partly driven by UI tests so far (picker controller 0%, form controller 59%); step 6 adds the UI flows.
+
+## 2026-12-14: Transactions step 5, coordinator (Kseniia, Claude Code / Claude Opus 5.5)
+
+**Task.** Coordinator in `Coordinator/`, route tests, proof that it holds no screens in a cycle.
+
+**Decision reviewed by Kseniia.** No `TransactionsScreenFactory`: the coordinator is already the module's single entry point, like the other features' coordinators, and the routes were wired in step 4 to make the screens reachable.
+
+**Done.**
+- `TransactionsCoordinator` moved to `Features/Transactions/Coordinator/` (synchronized folders: no `project.pbxproj` change).
+- `TransactionFormViewController.viewModel` is internal instead of private, so route tests can save / cancel the presented form.
+- `TransactionsCoordinatorTests` (window attached to the host app's scene): list is the root; add presents an empty form modally with the form as presentation delegate; edit presents the prefilled form; picking a category in the pushed picker sets it on the form and pops back; save dismisses with one success haptic (spy); cancel dismisses with none; coordinator, list, form and form view model are freed after dismissal.
+
+**Proving the memory test can fail.** With `formNavigation` captured strongly in `onFinish`: `XCTAssertNil failed: "<BudgetTracker.TransactionFormViewController …>" - form screen` and `… "BudgetTracker.TransactionFormViewModel" - form view model`. With `self` captured strongly in `onEditTransaction` the coordinator is not freed either. Files restored.
+
+**Run** (CLAUDE.md command with a result bundle):
+```
+Executed 128 tests, with 0 failures (0 unexpected)
+Executed 7 tests, with 0 failures (0 unexpected)
+** TEST SUCCEEDED **
+0  BudgetTracker.app 57             88.25% (2598/2944)
+```
+Coordinator 96.34%, picker controller 93.06%, form controller 62.27% (UI flows in step 6). The route tests take about 12 s because `XCTNSPredicateExpectation` polls about once a second; no `sleep` is used.

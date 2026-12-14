@@ -11,7 +11,7 @@ final class TransactionFormViewController: UIViewController {
         case delete
     }
 
-    private let viewModel: TransactionFormViewModel
+    let viewModel: TransactionFormViewModel
     private let sections: [Section]
     private let tableView = UITableView(frame: .zero, style: .insetGrouped)
     private let typeCell = SegmentedControlCell(items: [
