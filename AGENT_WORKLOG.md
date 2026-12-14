@@ -45,3 +45,23 @@ Test Suite 'BudgetTrackerUITests.xctest' passed ... Executed 2 tests, with 0 fai
 Coverage: `xcrun xccov view --report --only-targets` → `BudgetTracker.app 21 files 95.29% (546/573)`. No compiler warnings in project sources.
 
 **Not verified yet.** CI (Phase 2). How the app looks in the simulator beyond what the UI tests assert.
+
+## 2026-12-14: move into the repo folder and re-verify (Iryna, Claude Code / Claude Opus 5.5)
+
+**Task.** After Documents access was restored, move the scratchpad repo (7 commits) into `budget-tracker` without touching `CLAUDE.md`, `.gitignore` or `.context/`, then commit those two files.
+
+**Checked.**
+- The folder held only empty directories from the first attempt, and no `.git`. Copied with `rsync -a` (no `--delete`).
+- `git status --short --ignored` showed `!! .context/`. `git ls-files | grep -c '^\.context'` → `0`. No remote.
+
+**Run 5** (CLAUDE.md command from `budget-tracker`): `** TEST FAILED **` again with `Application failed preflight checks` / `Busy`. No unit tests ran.
+Cause: each run shuts the iPhone 17 simulator down, and the next run launches the app while SpringBoard is still booting.
+Decision: boot the simulator and wait first, with `xcrun simctl bootstatus <udid> -b`. This is documented in README and will go into CI.
+
+**Run 6** (after `xcrun simctl bootstatus … -b` printed `Finished`, same command):
+```
+Test Suite 'BudgetTrackerTests.xctest' passed ... Executed 26 tests, with 0 failures (0 unexpected)
+Test Suite 'BudgetTrackerUITests.xctest' passed ... Executed 2 tests, with 0 failures (0 unexpected)
+** TEST SUCCEEDED **
+BudgetTracker.app   21   95.29% (546/573)
+```

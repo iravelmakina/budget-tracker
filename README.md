@@ -23,6 +23,12 @@ xcrun xccov view --report --only-targets build/tests.xcresult
 
 Or open `BudgetTracker.xcodeproj` in Xcode and press ⌘U.
 
+If tests fail with `Application failed preflight checks` / `Busy`, the simulator was still booting when the test launched the app. Boot it and wait until it's ready, then run the tests again:
+
+```bash
+xcrun simctl bootstatus "iPhone 17" -b
+```
+
 ## Project setup: why synchronized folders
 
 The project uses Xcode's **synchronized folders**: each target points at a folder (`BudgetTracker/`, `BudgetTrackerTests/`, `BudgetTrackerUITests/`), and every file inside it is part of that target automatically.

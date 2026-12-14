@@ -28,4 +28,4 @@ Acceptance: the CLAUDE.md test command passes. The four tabs show live counts fr
 ## Risks
 - A Core contract change after Phase 0 breaks teammates' builds, so announce it first and keep changes additive.
 - Hand-written `project.pbxproj`: if Xcode rewrites it on open, commit that rewrite alone so it doesn't mix with feature work.
-- Simulator flakiness ("Application failed preflight checks"): delete the stale test clone and rerun. A local pass doesn't prove CI passes.
+- Simulator flakiness ("Application failed preflight checks" / Busy): boot first with `xcrun simctl bootstatus "iPhone 17" -b`, and do the same step in CI. A local pass doesn't prove CI passes.
