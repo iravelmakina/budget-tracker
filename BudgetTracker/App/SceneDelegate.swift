@@ -15,7 +15,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
         let window = UIWindow(windowScene: windowScene)
         let container = AppContainer.makeDefault()
-        let coordinator = AppCoordinator(window: window, screenFactory: ScreenFactory(container: container))
+        let coordinator = AppCoordinator(window: window, container: container)
         coordinator.start()
 
         self.window = window
