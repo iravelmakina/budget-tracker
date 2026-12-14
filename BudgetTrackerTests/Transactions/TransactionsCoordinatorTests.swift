@@ -88,7 +88,7 @@ final class TransactionsCoordinatorTests: XCTestCase {
         let picker = try XCTUnwrap(navigation.topViewController as? CategoryPickerViewController)
         let tableView = try XCTUnwrap(picker.view as? UITableView)
         waitUntil { !navigation.transitionInProgress }
-        picker.tableView(tableView, didSelectRowAt: IndexPath(row: 0, section: 0))
+        picker.tableView(tableView, didSelectRowAt: IndexPath(row: 0, section: 1))
 
         XCTAssertEqual(form.viewModel.category, cafes)
         waitUntil { navigation.topViewController === form }
