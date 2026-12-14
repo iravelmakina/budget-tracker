@@ -1,0 +1,69 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A newer push to the same branch cancels the run still in progress (macOS minutes are expensive).
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SIMULATOR: iPhone 17
+  RESULT_BUNDLE: ${{ github.workspace }}/build/tests.xcresult
+  MIN_COVERAGE: "0.50"
+
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          sudo xcode-select -s /Applications/Xcode_26.3.app
+          xcodebuild -version
+
+      - name: Boot simulator
+        # Booting first avoids "Application failed preflight checks" (Busy) when tests launch the app.
+        run: |
+          xcrun simctl list devices available | grep iPhone
+          xcrun simctl bootstatus "$SIMULATOR" -b
+
+      - name: Run tests
+        # Same command as CLAUDE.md and README, plus a result bundle for the coverage report.
+        run: |
+          xcodebuild -project BudgetTracker.xcodeproj -scheme BudgetTracker \
+            -destination "platform=iOS Simulator,name=$SIMULATOR" \
+            -enableCodeCoverage YES \
+            -resultBundlePath "$RESULT_BUNDLE" \
+            test
+
+      - name: Coverage report
+        run: |
+          xcrun xccov view --report --only-targets "$RESULT_BUNDLE" | tee coverage.txt
+          {
+            echo '## Code coverage'
+            echo '```'
+            cat coverage.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check coverage threshold
+        run: |
+          coverage=$(xcrun xccov view --report --only-targets --json "$RESULT_BUNDLE" \
+            | jq '.[] | select(.name == "BudgetTracker.app") | .lineCoverage')
+          echo "App line coverage: $coverage (minimum $MIN_COVERAGE)"
+          awk -v c="$coverage" -v m="$MIN_COVERAGE" 'BEGIN { exit !(c >= m) }'
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tests-xcresult
+          path: build/tests.xcresult
+          retention-days: 7

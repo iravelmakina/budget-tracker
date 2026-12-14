@@ -29,6 +29,12 @@ If tests fail with `Application failed preflight checks` / `Busy`, the simulator
 xcrun simctl bootstatus "iPhone 17" -b
 ```
 
+## CI
+
+`.github/workflows/test.yml` runs on every pull request and every push to `main` (GitHub-hosted `macos-15`, Xcode 26.3, iPhone 17 simulator).
+It boots the simulator, runs the same `xcodebuild … test` command as above, and prints the coverage report in the log and the run summary.
+The job fails if app line coverage drops below **50%**. When a run fails, its `.xcresult` is attached to the run as an artifact.
+
 ## Project setup: why synchronized folders
 
 The project uses Xcode's **synchronized folders**: each target points at a folder (`BudgetTracker/`, `BudgetTrackerTests/`, `BudgetTrackerUITests/`), and every file inside it is part of that target automatically.
