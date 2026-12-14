@@ -263,3 +263,30 @@ Executed 6 tests, with 0 failures (0 unexpected)
 All five coordinator files: 100% line coverage. The UI tests are unchanged and still pass, so the app behaves the same.
 
 **Not done.** Teammates need to know about the new "How to add a screen" before they start; Iryna to post it in the team chat. Merge order: PR #5 first, then this branch.
+
+## 2026-12-14: Transactions setup and step 2, parsing and grouping (Kseniia, Claude Code / Claude Opus 5.5)
+
+**Task.** Plan the Transactions module from Core (no Core changes), then build its pure logic with tests. Branch `feature/transactions`.
+
+**Decisions reviewed by Kseniia, one by one.**
+- `TransactionsCoordinator` also gets `categoryRepository` and `settingsRepository`; the call in `AppCoordinator.start()` changes (Iryna's file, README step 4, announced to her).
+- Transactions tests move out of the shared `Feature*Tests` / `TabNavigationUITests` into `Transactions/` folders of both test targets.
+- `Category` has no income/expense type, so the category picker will show every category; Core stays as it is.
+- Recorded in `Features/Transactions/NOTES.md`.
+
+**Built (step 2).** `Features/Transactions/Shared/`: `AmountParser` (text → positive `Decimal` or a typed error; "," or "." separator, spaces ignored, max 2 fraction digits and 999 999 999.99; plus a keystroke check with the same rules), `TransactionGrouper` (sections per calendar day in the given calendar and time zone, "Today" / "Yesterday" / date with the year only for past years, net totals per currency, filter), `MoneyFormatter` (sign written out with U+2212 minus), `TransactionFilter`, `DateProvider`, section/row types. Tests: `AmountParserTests` (table-driven), `TransactionGrouperTests`, `MoneyFormatterTests`, with `FixedDateProvider` and fixed calendars and locales.
+
+**Checked by hand.** `uk_UA` currency output on macOS: `1 000,00 ₴` with U+00A0 between thousands and before the sign; the simulator gives the same (the formatter tests pass).
+
+**Run** (CLAUDE.md command with a result bundle and derived data in the scratchpad):
+```
+Test Suite 'BudgetTrackerTests.xctest' passed
+Test Suite 'BudgetTrackerUITests.xctest' passed
+** TEST SUCCEEDED **
+0  BudgetTracker.app 41             95.16% (1358/1427)
+```
+Unit tests: 80 (59 before + 21 new). Coverage of the new files: `AmountParser` 98.53%, `TransactionGrouper` 97.26%, `MoneyFormatter` 96.30%, `TransactionFilter` 100%; `SystemDateProvider` 0% (only the app uses it).
+
+**Proving the tests can fail.** Temporarily allowed 3 fraction digits and sorted days oldest first: `AmountParserTests` 5 failures, `TransactionGrouperTests` 3 failures (e.g. `["Yesterday", "Today"]` is not equal to `["Today", "Yesterday"]`). Files restored.
+
+**Noticed, not ours.** One full run failed once in `CoreDataRepositoryTests.testStoreIsReleasedWhileItsMainThreadUpdateIsStillQueued` ("the queued main-thread update keeps the store alive"); the next three unit runs passed. Timing-dependent; reported to Iryna. Xcode, while open, rewrites `project.pbxproj` (same settings, sections reordered); those rewrites are discarded, not committed.
