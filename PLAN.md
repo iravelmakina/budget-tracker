@@ -20,6 +20,10 @@ Acceptance: the CLAUDE.md test command passes. The four tabs show live counts fr
 
 Acceptance: 40 unit + 2 UI tests pass, coverage 94.92%. Checked by hand on the simulator: the first launch seeds 10 transactions and 5 categories, and a relaunch keeps them without duplicates.
 
+## Review fixes and per-feature coordinators (done)
+- PR #5: fixes from five independent reviews (Core Data write race, settings delivery, accessibility, tests that could not fail, docs). Details in `AGENT_WORKLOG.md`.
+- Per-feature coordinators: `TransactionsCoordinator`, `CategoriesCoordinator`, `AnalyticsCoordinator`, `SettingsCoordinator` each own their tab's screens and routes; `AppCoordinator` only builds the tabs and starts them; `ScreenFactory` is removed. Reason: every feature owner adding screens tonight would otherwise edit the same two files. It's the structure from the 23 Nov lecture.
+
 ## Phase 2: CI (done, PR #1)
 - `.github/workflows/test.yml`: `macos-15`, Xcode 26.x, the same `xcodebuild … -enableCodeCoverage YES test` command, then `xcrun xccov view --report --only-targets` printed in the log.
 

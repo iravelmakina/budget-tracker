@@ -28,23 +28,58 @@ enum AppTab: Int, CaseIterable {
     var accessibilityIdentifier: String { "tab.\(String(describing: self))" }
 }
 
-/// Owns navigation: builds the tab bar and decides which screen is shown next.
-/// View controllers never push or present other screens themselves (a confirmation alert about the
-/// current screen is the screen's own business); they tell their view model,
-/// the view model calls a closure, and the coordinator reacts here.
+/// The main coordinator: builds the tab bar and starts one coordinator per feature.
+/// Each feature coordinator (in its own `Features/<Name>/` folder) creates its screens and decides what is shown
+/// next, so features don't share a navigation file. This one only switches between them (one per tab).
+///
+/// View controllers never push or present other screens themselves (a confirmation alert about the current
+/// screen is the screen's own business): they tell their view model, the view model calls a closure, and the
+/// feature coordinator reacts.
 @MainActor
 final class AppCoordinator {
     private let window: UIWindow
-    private let screenFactory: ScreenFactory
+    private let container: AppContainer
+    /// Kept strongly so the feature coordinators live as long as the app. They don't point back here.
+    private var featureCoordinators: [AnyObject] = []
 
-    init(window: UIWindow, screenFactory: ScreenFactory) {
+    init(window: UIWindow, container: AppContainer) {
         self.window = window
-        self.screenFactory = screenFactory
+        self.container = container
     }
 
     func start() {
+        let transactions = TransactionsCoordinator(
+            navigationController: makeNavigationController(for: .transactions),
+            transactionRepository: container.transactionRepository
+        )
+        let categories = CategoriesCoordinator(
+            navigationController: makeNavigationController(for: .categories),
+            categoryRepository: container.categoryRepository
+        )
+        let analytics = AnalyticsCoordinator(
+            navigationController: makeNavigationController(for: .analytics),
+            transactionRepository: container.transactionRepository,
+            categoryRepository: container.categoryRepository
+        )
+        let settings = SettingsCoordinator(
+            navigationController: makeNavigationController(for: .settings),
+            transactionRepository: container.transactionRepository,
+            categoryRepository: container.categoryRepository,
+            settingsRepository: container.settingsRepository
+        )
+        transactions.start()
+        categories.start()
+        analytics.start()
+        settings.start()
+        featureCoordinators = [transactions, categories, analytics, settings]
+
         let tabBarController = UITabBarController()
-        tabBarController.viewControllers = AppTab.allCases.map(makeNavigationController(for:))
+        tabBarController.viewControllers = [
+            transactions.navigationController,
+            categories.navigationController,
+            analytics.navigationController,
+            settings.navigationController
+        ]
         window.rootViewController = tabBarController
         window.makeKeyAndVisible()
     }
@@ -52,43 +87,9 @@ final class AppCoordinator {
     private func makeNavigationController(for tab: AppTab) -> UINavigationController {
         let navigationController = UINavigationController()
         navigationController.navigationBar.prefersLargeTitles = true
-
         let item = UITabBarItem(title: tab.title, image: UIImage(systemName: tab.systemImage), tag: tab.rawValue)
         item.accessibilityIdentifier = tab.accessibilityIdentifier
         navigationController.tabBarItem = item
-
-        let root: UIViewController
-        switch tab {
-        case .transactions:
-            // The view model stores this closure, and the navigation controller (indirectly) owns the view model.
-            // Capturing `self` and `navigationController` weakly avoids a retain cycle.
-            root = screenFactory.makeTransactionsScreen(onAddTransaction: { [weak self, weak navigationController] in
-                guard let self, let navigationController else { return }
-                self.showAddTransaction(in: navigationController)
-            })
-        case .categories:
-            root = screenFactory.makeCategoriesScreen()
-        case .analytics:
-            root = screenFactory.makeAnalyticsScreen()
-        case .settings:
-            root = screenFactory.makeSettingsScreen(onSelectBaseCurrency: { [weak self, weak navigationController] in
-                guard let self, let navigationController else { return }
-                self.showCurrencyPicker(in: navigationController)
-            })
-        }
-        navigationController.viewControllers = [root]
         return navigationController
-    }
-
-    private func showAddTransaction(in navigationController: UINavigationController) {
-        navigationController.pushViewController(screenFactory.makeAddTransactionScreen(), animated: true)
-    }
-
-    private func showCurrencyPicker(in navigationController: UINavigationController) {
-        // After a choice, go back to Settings. `weak` again: the picker's view model holds this closure.
-        let picker = screenFactory.makeCurrencyPickerScreen(onFinish: { [weak navigationController] in
-            navigationController?.popViewController(animated: true)
-        })
-        navigationController.pushViewController(picker, animated: true)
     }
 }
