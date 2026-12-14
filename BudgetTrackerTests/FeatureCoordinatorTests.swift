@@ -23,7 +23,10 @@ final class FeatureCoordinatorTests: XCTestCase {
     func testCategoriesAndAnalyticsStartWithTheirScreens() {
         let categories = CategoriesCoordinator(
             navigationController: UINavigationController(),
-            categoryRepository: InMemoryCategoryRepository()
+            categoryRepository: InMemoryCategoryRepository(),
+            transactionRepository: InMemoryTransactionRepository(),
+            settingsRepository: InMemorySettingsRepository(),
+            notifier: NoBudgetNotifications()
         )
         let analytics = AnalyticsCoordinator(
             navigationController: UINavigationController(),
