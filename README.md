@@ -31,7 +31,7 @@ xcrun simctl bootstatus "iPhone 17" -b
 
 ## CI
 
-`.github/workflows/test.yml` runs on every pull request and every push to `main` (GitHub-hosted `macos-15`, Xcode 26.3, iPhone 17 simulator).
+`.github/workflows/test.yml` runs on every pull request and every push to `main` (GitHub-hosted `macos-15-intel`, Xcode 26.3 or the newest Xcode 26 on the image, iPhone 17 simulator).
 It boots the simulator, runs the same `xcodebuild … test` command as above, and prints the coverage report in the log and the run summary.
 The job fails if app line coverage drops below **50%**. When a run fails, its `.xcresult` is attached to the run as an artifact.
 

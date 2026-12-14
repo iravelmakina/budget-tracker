@@ -25,7 +25,7 @@ Acceptance: 40 unit + 2 UI tests pass, coverage 94.92%. Checked by hand on the s
 - Per-feature coordinators: `TransactionsCoordinator`, `CategoriesCoordinator`, `AnalyticsCoordinator`, `SettingsCoordinator` each own their tab's screens and routes; `AppCoordinator` only builds the tabs and starts them; `ScreenFactory` is removed. Reason: every feature owner adding screens tonight would otherwise edit the same two files. It's the structure from the 23 Nov lecture.
 
 ## Phase 2: CI (done, PR #1)
-- `.github/workflows/test.yml`: `macos-15`, Xcode 26.x, the same `xcodebuild … -enableCodeCoverage YES test` command, then `xcrun xccov view --report --only-targets` printed in the log.
+- `.github/workflows/test.yml`: `macos-15-intel` (the arm64 queue kept timing out), Xcode 26.x, the same `xcodebuild … -enableCodeCoverage YES test` command, then `xcrun xccov view --report --only-targets` printed in the log.
 
 ## Phase 3: Settings (done, merged in PR #4)
 - New Core protocol `SettingsRepository` (additive; nothing existing changed). Implementations: `UserDefaultsSettingsRepository` (app) and `InMemorySettingsRepository` (tests, `-uiTesting`).

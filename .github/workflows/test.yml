@@ -17,15 +17,20 @@ env:
 
 jobs:
   test:
-    runs-on: macos-15
-    timeout-minutes: 30
+    runs-on: macos-15-intel
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
       - name: Select Xcode
         run: |
           ls -d /Applications/Xcode*.app
-          sudo xcode-select -s /Applications/Xcode_26.3.app
+          xcode=/Applications/Xcode_26.3.app
+          if [ ! -d "$xcode" ]; then
+            xcode=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          fi
+          echo "Using $xcode"
+          sudo xcode-select -s "$xcode"
           xcodebuild -version
 
       - name: Boot simulator
