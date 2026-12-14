@@ -237,10 +237,14 @@ final class CoreDataRepositoryTests: XCTestCase {
             weakStore = store
             // Write on a real background thread while main waits (main is blocked, so the queued
             // "send on main" block can't run yet). Plain `sync` could run the block on main itself.
+            // The block holds `store` weakly: GCD frees a block only after it returns, which can be
+            // after `leave()` has woken main, so a strong capture could still be alive at the check
+            // below and fail the test by timing. Main keeps `store` alive during the insert.
             let group = DispatchGroup()
             group.enter()
-            DispatchQueue.global().async {
-                do { try store.insert(item) } catch { XCTFail("insert failed: \(error)") }
+            DispatchQueue.global().async { [weak store] in
+                XCTAssertNotNil(store, "main still holds the store while it waits")
+                do { try store?.insert(item) } catch { XCTFail("insert failed: \(error)") }
                 group.leave()
             }
             group.wait()

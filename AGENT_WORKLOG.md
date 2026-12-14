@@ -263,3 +263,21 @@ Executed 6 tests, with 0 failures (0 unexpected)
 All five coordinator files: 100% line coverage. The UI tests are unchanged and still pass, so the app behaves the same.
 
 **Not done.** Teammates need to know about the new "How to add a screen" before they start; Iryna to post it in the team chat. Merge order: PR #5 first, then this branch.
+
+## 2026-12-14: flaky deallocation test (Iryna, Claude Code / Claude Opus 5.5)
+
+**Task.** Kiril reported that `CoreDataRepositoryTests.testStoreIsReleasedWhileItsMainThreadUpdateIsStillQueued` may be flaky. Branch `fix/flaky-dealloc-test` from `main`.
+
+**Cause.** The test inserts on a background block while main waits on a `DispatchGroup`. That block captured `store` strongly. `group.leave()` wakes main before GCD frees the block, so main could reach `XCTAssertNil(weakStore)` while the block still held the store. A race in the test, not a leak in `CoreDataStore` (its `publish()` already uses `[weak self]`).
+
+**Done.** Test only: the background block captures `store` weakly (main keeps it alive during the insert) and asserts it is still there, so the test cannot pass by skipping the insert.
+
+**Runs.**
+```
+main (1c28810), -test-iterations 200:   195 passed, 5 failed (XCTAssertNil at line 249)
+this branch,    -test-iterations 200:   200 passed, 0 failed
+this branch + strong self in publish(), -test-iterations 20: 0 passed, 20 failed (the test still catches the leak; file restored)
+README command: ** TEST SUCCEEDED **, 64 tests, 0 failures
+```
+
+**Not done.** Not pushed; Iryna opens the PR.
