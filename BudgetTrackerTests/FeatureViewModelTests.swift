@@ -13,8 +13,12 @@ final class FeatureViewModelTests: XCTestCase {
     }
 
     func testCategoriesSummaryCountsBudgets() {
-        let (_, categories) = makeRepositories()
-        let viewModel = CategoriesViewModel(categoryRepository: categories)
+        let (transactions, categories) = makeRepositories()
+        let viewModel = CategoriesViewModel(
+            categoryRepository: categories,
+            transactionRepository: transactions,
+            settingsRepository: InMemorySettingsRepository()
+        )
 
         XCTAssertEqual(viewModel.summary, "5 categories, 3 with a monthly budget")
     }

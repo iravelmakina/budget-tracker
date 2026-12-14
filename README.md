@@ -58,7 +58,7 @@ BudgetTracker/
     Settings/
   Data/           CoreData/ (the app's storage), Settings/ (UserDefaults), InMemory/ (test fakes, UI-test launches and the fallback if the store can't open), seed data
   Core/           models (Transaction, Category) and repository protocols. The shared contract.
-  DesignSystem/   hex colour parsing, spacing, reusable views
+  DesignSystem/   Palette (Dark Mode colours), Typography (Dynamic Type), Spacing, reusable views (CategoryIconView, BudgetProgressView, CardView)
 BudgetTrackerTests/     unit tests (XCTest)
 BudgetTrackerUITests/   UI tests (XCUITest)
 ```
