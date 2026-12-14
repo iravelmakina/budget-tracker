@@ -6,10 +6,19 @@ import UIKit
 final class TransactionsCoordinator {
     let navigationController: UINavigationController
     private let transactionRepository: TransactionRepository
+    private let categoryRepository: CategoryRepository
+    private let settingsRepository: SettingsRepository
 
-    init(navigationController: UINavigationController, transactionRepository: TransactionRepository) {
+    init(
+        navigationController: UINavigationController,
+        transactionRepository: TransactionRepository,
+        categoryRepository: CategoryRepository,
+        settingsRepository: SettingsRepository
+    ) {
         self.navigationController = navigationController
         self.transactionRepository = transactionRepository
+        self.categoryRepository = categoryRepository
+        self.settingsRepository = settingsRepository
     }
 
     func start() {

@@ -8,7 +8,9 @@ final class FeatureCoordinatorTests: XCTestCase {
     func testTransactionsStartsWithListAndPushesAddScreen() throws {
         let coordinator = TransactionsCoordinator(
             navigationController: UINavigationController(),
-            transactionRepository: InMemoryTransactionRepository()
+            transactionRepository: InMemoryTransactionRepository(),
+            categoryRepository: InMemoryCategoryRepository(),
+            settingsRepository: InMemorySettingsRepository()
         )
 
         coordinator.start()
