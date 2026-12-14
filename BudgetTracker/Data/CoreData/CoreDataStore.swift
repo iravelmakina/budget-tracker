@@ -5,9 +5,14 @@ import CoreData
 ///
 /// Threading:
 /// - Every read and write uses a fresh background context and runs inside `performAndWait`,
-///   so Core Data work happens on that context's private queue, never on the main queue.
-///   `performAndWait` makes the call synchronous, which keeps the repository API simple (`throws`, no callbacks).
+///   so the Core Data work itself runs on that context's private queue. `performAndWait` makes the call
+///   synchronous: the calling thread (often main) waits for it. That keeps the repository API simple
+///   (`throws`, no callbacks) and is cheap at this data size.
+/// - Writes are serialized with `writeLock`, so "check the id, then insert" is one atomic step,
+///   exactly like `InMemoryStore`. Without it, two threads adding the same id could both pass the check
+///   (each in its own context) and save the record twice.
 /// - After a successful save, the new list is sent on the main thread (same rule as `InMemoryStore`).
+/// - Use one store per entity per `CoreDataStack`: the lock only serializes writes through this instance.
 final class CoreDataStore<Item: Identifiable> where Item.ID == UUID {
     private let stack: CoreDataStack
     private let entityName: String
@@ -15,6 +20,7 @@ final class CoreDataStore<Item: Identifiable> where Item.ID == UUID {
     private let makeItem: (NSManagedObject) -> Item?
     private let writeItem: (Item, NSManagedObject) -> Void
     private let subject = CurrentValueSubject<[Item], Never>([])
+    private let writeLock = NSLock()
 
     init(
         stack: CoreDataStack,
@@ -103,15 +109,18 @@ final class CoreDataStore<Item: Identifiable> where Item.ID == UUID {
 
     /// Runs `change` on a background context, saves, then publishes the new list on the main thread.
     private func write(_ change: @escaping (NSManagedObjectContext) throws -> Void) throws {
-        let context = stack.newBackgroundContext()
-        try context.performAndWait {
-            try Self.mapErrors {
-                try change(context)
-                if context.hasChanges {
-                    try context.save()
+        try writeLock.withLock {
+            let context = stack.newBackgroundContext()
+            try context.performAndWait {
+                try Self.mapErrors {
+                    try change(context)
+                    if context.hasChanges {
+                        try context.save()
+                    }
                 }
             }
         }
+        // Outside the lock: publishing reads on its own context and never needs the lock.
         publish()
     }
 
