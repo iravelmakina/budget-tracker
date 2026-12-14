@@ -50,7 +50,9 @@ final class AppCoordinator {
     func start() {
         let transactions = TransactionsCoordinator(
             navigationController: makeNavigationController(for: .transactions),
-            transactionRepository: container.transactionRepository
+            transactionRepository: container.transactionRepository,
+            categoryRepository: container.categoryRepository,
+            settingsRepository: container.settingsRepository
         )
         let categories = CategoriesCoordinator(
             navigationController: makeNavigationController(for: .categories),

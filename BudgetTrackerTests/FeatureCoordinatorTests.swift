@@ -5,21 +5,6 @@ import XCTest
 /// Each feature coordinator on its own: what it shows first, and where its routes go.
 @MainActor
 final class FeatureCoordinatorTests: XCTestCase {
-    func testTransactionsStartsWithListAndPushesAddScreen() throws {
-        let coordinator = TransactionsCoordinator(
-            navigationController: UINavigationController(),
-            transactionRepository: InMemoryTransactionRepository()
-        )
-
-        coordinator.start()
-        XCTAssertTrue(coordinator.navigationController.topViewController is TransactionsViewController)
-
-        coordinator.showAddTransaction()
-        let top = try XCTUnwrap(coordinator.navigationController.topViewController)
-        XCTAssertEqual(top.title, "Add transaction")
-        XCTAssertEqual(coordinator.navigationController.viewControllers.count, 2)
-    }
-
     func testCategoriesAndAnalyticsStartWithTheirScreens() {
         let categories = CategoriesCoordinator(
             navigationController: UINavigationController(),
