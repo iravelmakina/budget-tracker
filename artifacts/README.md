@@ -8,6 +8,9 @@ Evidence behind the claims in `AGENT_WORKLOG.md`. These are real outputs, not ha
 | `coverage.txt` | Code coverage from that same run: 95.29% (546/573 lines) for `BudgetTracker.app`, with a per-file breakdown. |
 | `phase1-xcodebuild-test.txt` | Run after adding Core Data (branch `infra/core-data`): 40 unit + 2 UI tests passed. |
 | `phase1-coverage.txt` | Coverage from that run: 94.92% (878/925 lines), per file, including the new `Data/CoreData` files. |
+| `phase3-xcodebuild-test.txt` | Run after adding Settings (branch `infra/settings`): 51 unit + 5 UI tests passed. |
+| `phase3-coverage.txt` | Coverage from that run: 94.45% (1090/1154 lines), per file. |
+| `phase3-settings-screen.png` | Simulator screenshot (iPhone 17) of the new Settings screen with the on-device data. |
 
 CI runs of the same command on GitHub Actions (`macos-15`, Xcode 26.3):
 - PR #1 (`infra/ci`): https://github.com/iravelmakina/budget-tracker/actions/runs/49233859497 — success

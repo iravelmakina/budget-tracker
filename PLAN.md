@@ -23,9 +23,14 @@ Acceptance: 40 unit + 2 UI tests pass, coverage 94.92%. Checked by hand on the s
 ## Phase 2: CI (done, PR #1)
 - `.github/workflows/test.yml`: `macos-15`, Xcode 26.x, the same `xcodebuild … -enableCodeCoverage YES test` command, then `xcrun xccov view --report --only-targets` printed in the log.
 
-## Phase 3: if time remains
-- Settings: base currency picker and "Clear all data" with a confirmation alert (`deleteAll()` on both repositories).
-- Currency rates: URLSession + Combine client with a cache, tested with a mocked `URLProtocol`. Skip this if time is short.
+## Phase 3: Settings (done, branch `infra/settings`)
+- New Core protocol `SettingsRepository` (additive; nothing existing changed). Implementations: `UserDefaultsSettingsRepository` (app) and `InMemorySettingsRepository` (tests, `-uiTesting`).
+- Settings screen: an inset-grouped table with base currency (opens a picker of UAH/USD/EUR/GBP/PLN through the coordinator), a count of stored data, and a red "Clear all data" row with a confirmation alert. Transactions are deleted before categories; errors are shown in an alert.
+- Tests: view models (counts, currency, clear, failure path, navigation closure, deallocation), the picker, UserDefaults persistence and main-thread delivery, and 3 UI tests (change currency, cancel clear, clear empties every screen).
+
+Acceptance: 51 unit + 5 UI tests pass, coverage 94.45%.
+
+Skipped for time: currency rates (URLSession + Combine client with a cache, tested with a mocked `URLProtocol`).
 
 ## Risks
 - A Core contract change after Phase 0 breaks teammates' builds, so announce it first and keep changes additive.

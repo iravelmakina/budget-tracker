@@ -1,7 +1,7 @@
 import Combine
 import UIKit
 
-/// Placeholder category list (owner: gangstapie).
+/// Placeholder category list (owner: Kristina).
 final class CategoriesViewController: UIViewController {
     private let viewModel: CategoriesViewModel
     private let placeholderView = PlaceholderView(systemImage: "square.grid.2x2", title: "Categories")

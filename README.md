@@ -76,6 +76,7 @@ Rules:
 - `Category`: `id`, `name`, `iconName` (SF Symbol), `colorHex` ("#RRGGBB", use `UIColor(hex:)`), `monthlyLimit: Decimal?`
 - Repositories: `fetchAll`, `fetch(id:)`, `add`, `update`, `delete(id:)`, `deleteAll`. Errors are `RepositoryError.notFound` and `.duplicateID`.
 - `changes: AnyPublisher<[Model], Never>` sends the full current list on subscribe and again after every write, **always on the main thread**.
+- `SettingsRepository`: `baseCurrencyCode` ("UAH" by default), `baseCurrencyChanges` (same delivery rules), `setBaseCurrency(_:)`. Use it, for example, as the default currency of a new transaction or for Analytics totals. It's in `AppContainer.settingsRepository`; in tests, use `InMemorySettingsRepository`.
 
 Changes to `Core` go through Iryna and are announced in the team chat, because everyone compiles against it.
 
@@ -92,7 +93,7 @@ Changes to `Core` go through Iryna and are announced in the team chat, because e
 | Area | Owner | Folder |
 |---|---|---|
 | Transactions: list, add/edit form | Kseniia | `Features/Transactions` |
-| Categories and budgets, notifications, design system | gangstapie | `Features/Categories`, `DesignSystem` |
+| Categories and budgets, notifications, design system | Kristina | `Features/Categories`, `DesignSystem` |
 | Analytics: dashboard, charts | Kiril | `Features/Analytics` |
 | Data and infrastructure: Core, Data, App wiring, Settings, CI | Iryna | `Core`, `Data`, `App`, `Features/Settings`, `.github` |
 

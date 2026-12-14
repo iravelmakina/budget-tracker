@@ -154,3 +154,28 @@ launch 2: transactions=10 categories=5
 The data persists, and the demo data isn't seeded twice.
 
 **Not done.** Not pushed; waiting for review. CI on this branch has not run yet.
+
+## 2026-12-14: Phase 3, Settings (Iryna, Claude Code / Claude Opus 5.5)
+
+**Task.** A Settings screen with the base currency and "Clear all data" behind a confirmation. Currency rates through an API were skipped for time, as the plan allowed. Branch `infra/settings` from `main` at `c62409c`. The same branch also renames the Categories owner from "gangstapie" to Kristina (README, Categories NOTES, two comments), at Iryna's request.
+
+**Decisions.**
+- **Core contract:** one new protocol, `SettingsRepository`. It's additive and changes no existing model or protocol, but it needs announcing in the team chat. It lives in Core because Transactions and Analytics will read the base currency.
+- **Storage:** the base currency is stored in UserDefaults (a small preference, not a record). Tests and `-uiTesting` use `InMemorySettingsRepository`, so a test picking EUR can't change the real setting.
+- **Alert:** the confirmation alert is in the view controller, since it's a question about this screen rather than navigation. The currency picker opens through `AppCoordinator`, using closures with `[weak self, weak navigationController]`.
+- **Deletion order:** `clearAllData()` deletes transactions before categories; a failure is shown in an alert and keeps the categories.
+
+**Run** (README command, after `simctl bootstatus -b`), passing on the first run:
+```
+Executed 51 tests, with 0 failures (0 unexpected)
+Executed 5 tests, with 0 failures (0 unexpected)
+** TEST SUCCEEDED **
+0  BudgetTracker.app 31             94.45% (1090/1154)
+```
+No compiler warnings in project sources. Fixed before the run: a SourceKit warning that `supportedCodes` (main-actor static) was used as a default argument, now `nonisolated static let`.
+New Settings files: view models 96–100%, view controllers 86–90%, repositories 100%.
+
+**Checked by hand on the simulator:** launched the built app and opened Settings. The screenshot is `artifacts/phase3-settings-screen.png`: base currency UAH with a disclosure arrow, "Stored: 10 transactions, 5 categories", and a red "Clear all data" row with a footer.
+Artifacts `phase3-xcodebuild-test.txt` and `phase3-coverage.txt` were scanned for private data: clean.
+
+**Not done.** Not pushed; waiting for review. The currency rates API was not built.

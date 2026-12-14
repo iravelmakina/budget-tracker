@@ -12,15 +12,22 @@ final class AppContainer {
 
     let transactionRepository: TransactionRepository
     let categoryRepository: CategoryRepository
+    let settingsRepository: SettingsRepository
 
-    init(transactionRepository: TransactionRepository, categoryRepository: CategoryRepository) {
+    init(
+        transactionRepository: TransactionRepository,
+        categoryRepository: CategoryRepository,
+        settingsRepository: SettingsRepository = InMemorySettingsRepository()
+    ) {
         self.transactionRepository = transactionRepository
         self.categoryRepository = categoryRepository
+        self.settingsRepository = settingsRepository
     }
 
     /// The container the running app uses: Core Data.
     /// - On a device or simulator: an SQLite store in Application Support, seeded with demo data on first launch.
     /// - Under UI tests (`-uiTesting`) or unit tests: an in-memory store, seeded every time, so runs don't affect each other.
+    /// Settings: UserDefaults on device, in memory under tests (a test picking EUR must not change the real setting).
     static func makeDefault(
         arguments: [String] = ProcessInfo.processInfo.arguments,
         environment: [String: String] = ProcessInfo.processInfo.environment,
@@ -32,7 +39,8 @@ final class AppContainer {
             let stack = try CoreDataStack(storeURL: isTesting ? nil : CoreDataStack.defaultStoreURL())
             let container = AppContainer(
                 transactionRepository: CoreDataTransactionRepository(stack: stack),
-                categoryRepository: CoreDataCategoryRepository(stack: stack)
+                categoryRepository: CoreDataCategoryRepository(stack: stack),
+                settingsRepository: isTesting ? InMemorySettingsRepository() : UserDefaultsSettingsRepository(defaults: defaults)
             )
             if isTesting {
                 try container.seedDemoData()

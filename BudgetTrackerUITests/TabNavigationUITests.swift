@@ -16,15 +16,16 @@ final class TabNavigationUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["transactions.summary"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["transactions.summary"].label, "10 transactions")
 
-        let screens = [
-            ("Categories", "categories.summary"),
-            ("Analytics", "analytics.summary"),
-            ("Settings", "settings.summary"),
-            ("Transactions", "transactions.summary")
+        // The element that proves each tab's screen is showing.
+        let screens: [(tab: String, element: XCUIElement)] = [
+            ("Categories", app.staticTexts["categories.summary"]),
+            ("Analytics", app.staticTexts["analytics.summary"]),
+            ("Settings", app.cells["settings.baseCurrency"]),
+            ("Transactions", app.staticTexts["transactions.summary"])
         ]
-        for (tab, identifier) in screens {
+        for (tab, element) in screens {
             app.tabBars.buttons[tab].tap()
-            XCTAssertTrue(app.staticTexts[identifier].waitForExistence(timeout: 5), "\(tab) screen did not appear")
+            XCTAssertTrue(element.waitForExistence(timeout: 5), "\(tab) screen did not appear")
         }
     }
 

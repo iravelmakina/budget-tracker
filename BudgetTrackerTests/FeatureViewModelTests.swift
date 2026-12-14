@@ -59,15 +59,6 @@ final class FeatureViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.summary, "1 transactions this month across 1 categories")
     }
 
-    func testSettingsSummaryShowsStoredCounts() throws {
-        let (transactions, categories) = makeRepositories()
-        let viewModel = SettingsViewModel(transactionRepository: transactions, categoryRepository: categories)
-
-        try transactions.deleteAll()
-
-        XCTAssertEqual(viewModel.summary, "Base currency: UAH. Stored: 0 transactions, 5 categories")
-    }
-
     /// Proves the `[weak self]` in the sink: if it captured strongly, the view model would never be freed.
     func testViewModelsAreDeallocatedWhileRepositoriesLive() {
         let (transactions, categories) = makeRepositories()

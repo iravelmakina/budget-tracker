@@ -1,7 +1,7 @@
 import Combine
 import Foundation
 
-/// Placeholder view model for categories and budgets (owner: gangstapie).
+/// Placeholder view model for categories and budgets (owner: Kristina).
 @MainActor
 final class CategoriesViewModel {
     @Published private(set) var summary = ""
