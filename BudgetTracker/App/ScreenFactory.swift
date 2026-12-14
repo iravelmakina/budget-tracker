@@ -39,11 +39,19 @@ final class ScreenFactory {
         return AnalyticsViewController(viewModel: viewModel)
     }
 
-    func makeSettingsScreen() -> UIViewController {
+    func makeSettingsScreen(onSelectBaseCurrency: @escaping () -> Void) -> UIViewController {
         let viewModel = SettingsViewModel(
             transactionRepository: container.transactionRepository,
-            categoryRepository: container.categoryRepository
+            categoryRepository: container.categoryRepository,
+            settingsRepository: container.settingsRepository
         )
+        viewModel.onSelectBaseCurrency = onSelectBaseCurrency
         return SettingsViewController(viewModel: viewModel)
+    }
+
+    func makeCurrencyPickerScreen(onFinish: @escaping () -> Void) -> UIViewController {
+        let viewModel = CurrencyPickerViewModel(settingsRepository: container.settingsRepository)
+        viewModel.onFinish = onFinish
+        return CurrencyPickerViewController(viewModel: viewModel)
     }
 }

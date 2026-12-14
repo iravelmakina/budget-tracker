@@ -70,7 +70,10 @@ final class AppCoordinator {
         case .analytics:
             root = screenFactory.makeAnalyticsScreen()
         case .settings:
-            root = screenFactory.makeSettingsScreen()
+            root = screenFactory.makeSettingsScreen(onSelectBaseCurrency: { [weak self, weak navigationController] in
+                guard let self, let navigationController else { return }
+                self.showCurrencyPicker(in: navigationController)
+            })
         }
         navigationController.viewControllers = [root]
         return navigationController
@@ -78,5 +81,13 @@ final class AppCoordinator {
 
     private func showAddTransaction(in navigationController: UINavigationController) {
         navigationController.pushViewController(screenFactory.makeAddTransactionScreen(), animated: true)
+    }
+
+    private func showCurrencyPicker(in navigationController: UINavigationController) {
+        // After a choice, go back to Settings. `weak` again: the picker's view model holds this closure.
+        let picker = screenFactory.makeCurrencyPickerScreen(onFinish: { [weak navigationController] in
+            navigationController?.popViewController(animated: true)
+        })
+        navigationController.pushViewController(picker, animated: true)
     }
 }
