@@ -4,7 +4,6 @@ import UIKit
 final class CategoryPickerViewController: UIViewController {
     private let viewModel: CategoryPickerViewModel
     private let tableView = UITableView(frame: .zero, style: .insetGrouped)
-    private let emptyLabel = UILabel()
     private var categories: [Category] = []
     private var cancellables = Set<AnyCancellable>()
 
@@ -35,18 +34,10 @@ final class CategoryPickerViewController: UIViewController {
         tableView.delegate = self
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "cell")
 
-        emptyLabel.text = String(localized: "No categories yet. Add one in the Categories tab.", comment: "Category picker empty state")
-        emptyLabel.font = .preferredFont(forTextStyle: .body)
-        emptyLabel.adjustsFontForContentSizeCategory = true
-        emptyLabel.textColor = .secondaryLabel
-        emptyLabel.textAlignment = .center
-        emptyLabel.numberOfLines = 0
-
         viewModel.$categories
             .sink { [weak self] categories in
                 guard let self else { return }
                 self.categories = categories
-                self.tableView.backgroundView = categories.isEmpty ? self.emptyLabel : nil
                 self.tableView.reloadData()
             }
             .store(in: &cancellables)
@@ -54,22 +45,42 @@ final class CategoryPickerViewController: UIViewController {
 }
 
 extension CategoryPickerViewController: UITableViewDataSource {
+    private static let noCategorySection = 0
+
+    func numberOfSections(in tableView: UITableView) -> Int {
+        categories.isEmpty ? 1 : 2
+    }
+
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        categories.count
+        section == Self.noCategorySection ? 1 : categories.count
+    }
+
+    func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
+        guard section == Self.noCategorySection, categories.isEmpty else { return nil }
+        return String(localized: "No categories yet. Add one in the Categories tab.", comment: "Category picker empty state")
     }
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "cell", for: indexPath)
-        let category = categories[indexPath.row]
-        let isSelected = category.id == viewModel.selectedCategoryID
         var content = UIListContentConfiguration.cell()
-        content.text = category.name
-        content.image = UIImage(systemName: category.iconName)
-        content.imageProperties.tintColor = UIColor(hex: category.colorHex) ?? .systemGray
+        let isSelected: Bool
+        if indexPath.section == Self.noCategorySection {
+            isSelected = viewModel.selectedCategoryID == nil
+            content.text = String(localized: "No Category", comment: "Category picker option")
+            content.image = UIImage(systemName: "circle.slash")
+            content.imageProperties.tintColor = .systemGray
+            cell.accessibilityIdentifier = "categoryPicker.none"
+        } else {
+            let category = categories[indexPath.row]
+            isSelected = category.id == viewModel.selectedCategoryID
+            content.text = category.name
+            content.image = UIImage(systemName: category.iconName)
+            content.imageProperties.tintColor = UIColor(hex: category.colorHex) ?? .systemGray
+            cell.accessibilityIdentifier = "categoryPicker.\(category.name)"
+        }
         cell.contentConfiguration = content
         cell.accessoryType = isSelected ? .checkmark : .none
         cell.accessibilityTraits = isSelected ? [.button, .selected] : .button
-        cell.accessibilityIdentifier = "categoryPicker.\(category.name)"
         return cell
     }
 }
@@ -77,6 +88,10 @@ extension CategoryPickerViewController: UITableViewDataSource {
 extension CategoryPickerViewController: UITableViewDelegate {
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
-        viewModel.didSelectCategory(at: indexPath.row)
+        if indexPath.section == Self.noCategorySection {
+            viewModel.didSelectNoCategory()
+        } else {
+            viewModel.didSelectCategory(at: indexPath.row)
+        }
     }
 }

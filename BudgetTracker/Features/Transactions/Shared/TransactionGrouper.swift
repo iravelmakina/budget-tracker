@@ -29,7 +29,7 @@ struct TransactionGrouper {
                 id: day,
                 title: title(for: day, today: today),
                 netTotals: Self.netTotals(of: transactions),
-                rows: transactions.map { TransactionRow(transaction: $0, category: categoriesByID[$0.categoryID]) }
+                rows: transactions.map { TransactionRow(transaction: $0, category: $0.categoryID.flatMap { categoriesByID[$0] }) }
             )
         }
     }

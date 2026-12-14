@@ -6,7 +6,7 @@ final class CategoryPickerViewModel {
     @Published private(set) var categories: [Category] = []
     let selectedCategoryID: UUID?
 
-    var onSelect: ((Category) -> Void)?
+    var onSelect: ((Category?) -> Void)?
 
     private var cancellables = Set<AnyCancellable>()
 
@@ -23,6 +23,10 @@ final class CategoryPickerViewModel {
         #if DEBUG
         print("deinit \(Self.self)")
         #endif
+    }
+
+    func didSelectNoCategory() {
+        onSelect?(nil)
     }
 
     func didSelectCategory(at index: Int) {

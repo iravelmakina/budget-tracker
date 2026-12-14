@@ -73,6 +73,22 @@ final class TransactionsUITests: XCTestCase {
         XCTAssertLessThan(added.frame.minY, yesterday.frame.minY)
     }
 
+    func testTransactionCanBeSavedWithoutACategory() {
+        openAddForm()
+        amountField.typeText("64")
+        let note = app.textFields["transactionForm.note"]
+        note.tap()
+        note.typeText("UI test no category")
+
+        XCTAssertTrue(saveButton.isEnabled)
+        saveButton.tap()
+
+        waitUntilGone(app.navigationBars["New Transaction"])
+        let added = row(containing: "UI test no category")
+        XCTAssertTrue(added.waitForExistence(timeout: 5))
+        XCTAssertTrue(added.label.contains("Uncategorised"))
+    }
+
     func testSaveIsDisabledForEmptyOrZeroAmount() {
         openAddForm()
         XCTAssertFalse(saveButton.isEnabled)
