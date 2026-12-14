@@ -13,7 +13,7 @@ final class AppCoordinatorTests: XCTestCase {
         let tabBarController = try XCTUnwrap(window.rootViewController as? UITabBarController)
         let navigationControllers = try XCTUnwrap(tabBarController.viewControllers as? [UINavigationController])
         XCTAssertEqual(navigationControllers.map { $0.tabBarItem.title }, AppTab.allCases.map(\.title))
-        XCTAssertTrue(navigationControllers[0].topViewController is TransactionsViewController)
+        XCTAssertTrue(navigationControllers[0].topViewController is TransactionsListViewController)
         XCTAssertTrue(navigationControllers[1].topViewController is CategoriesViewController)
         XCTAssertTrue(navigationControllers[2].topViewController is AnalyticsViewController)
         XCTAssertTrue(navigationControllers[3].topViewController is SettingsViewController)

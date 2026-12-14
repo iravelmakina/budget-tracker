@@ -53,7 +53,7 @@ final class SettingsUITests: XCTestCase {
 
         // Every tab reads the same repositories, so every tab must now show nothing.
         let expected = [
-            ("Transactions", "transactions.summary", "0 transactions"),
+            ("Transactions", "transactions.empty.title", "No transactions yet"),
             ("Categories", "categories.summary", "0 categories, 0 with a monthly budget")
         ]
         for (tab, identifier, text) in expected {

@@ -12,26 +12,6 @@ final class FeatureViewModelTests: XCTestCase {
         )
     }
 
-    func testTransactionsSummaryFollowsRepository() throws {
-        let repository = InMemoryTransactionRepository()
-        let viewModel = TransactionsViewModel(transactionRepository: repository)
-        XCTAssertEqual(viewModel.summary, "0 transactions")
-
-        try repository.add(Transaction(amount: 5, currencyCode: "UAH", type: .expense, categoryID: UUID(), date: Date()))
-
-        XCTAssertEqual(viewModel.summary, "1 transactions")
-    }
-
-    func testAddTappedCallsCoordinatorClosure() {
-        let viewModel = TransactionsViewModel(transactionRepository: InMemoryTransactionRepository())
-        var calls = 0
-        viewModel.onAddTransaction = { calls += 1 }
-
-        viewModel.addTapped()
-
-        XCTAssertEqual(calls, 1)
-    }
-
     func testCategoriesSummaryCountsBudgets() {
         let (_, categories) = makeRepositories()
         let viewModel = CategoriesViewModel(categoryRepository: categories)
@@ -42,21 +22,17 @@ final class FeatureViewModelTests: XCTestCase {
     /// Proves the `[weak self]` in the sink: if it captured strongly, the view model would never be freed.
     func testViewModelsAreDeallocatedWhileRepositoriesLive() {
         let (transactions, categories) = makeRepositories()
-        weak var weakTransactions: TransactionsViewModel?
         weak var weakAnalytics: AnalyticsDashboardViewModel?
 
         autoreleasepool {
-            let transactionsViewModel = TransactionsViewModel(transactionRepository: transactions)
             let analyticsViewModel = AnalyticsDashboardViewModel(
                 transactionRepository: transactions,
                 categoryRepository: categories,
                 settingsRepository: InMemorySettingsRepository()
             )
-            weakTransactions = transactionsViewModel
             weakAnalytics = analyticsViewModel
         }
 
-        XCTAssertNil(weakTransactions)
         XCTAssertNil(weakAnalytics)
     }
 }
