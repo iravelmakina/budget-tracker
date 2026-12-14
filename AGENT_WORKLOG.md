@@ -81,3 +81,26 @@ BudgetTracker.app   21   95.29% (546/573)
 - `git grep -il headway HEAD` → no matches.
 
 All commit hashes changed. Anyone who cloned before this must clone again.
+
+## 2026-12-14: Phase 2, GitHub Actions CI (Iryna, Claude Code / Claude Opus 5.5)
+
+**Task.** A macOS workflow that runs the CLAUDE.md test command with code coverage and prints the coverage report. Based on HW4's workflow (`macos-15`, `Xcode_26.3`, iPhone 17). Branch `infra/ci`, PR into `main`.
+
+**Built.** `.github/workflows/test.yml`:
+- Runs on pull requests and on pushes to `main`. A newer push cancels the older run.
+- Selects Xcode 26.3, boots the iPhone 17 simulator with `simctl bootstatus -b` (the fix for the local "preflight/Busy" failures), then runs the CLAUDE.md command with `-resultBundlePath`.
+- Prints `xccov` coverage to the log and the run summary, and fails below 50% app line coverage.
+- Uploads the `.xcresult` when a run fails.
+
+**Note.** HW4's repo shows no Actions runs (`gh run list` → `[]`), so `macos-15` + Xcode 26.3 is untested there. The workflow lists the installed Xcodes and simulators to make a mismatch easy to fix.
+
+**Local check of the workflow steps** (same env and commands, on `infra/ci`):
+```
+Executed 26 tests, with 0 failures (0 unexpected)
+Executed 2 tests, with 0 failures (0 unexpected)
+** TEST SUCCEEDED **
+0  BudgetTracker.app 21             95.29% (546/573)
+App line coverage: 0.95287958115183247 (minimum 0.50)
+gate exit=0
+```
+Run against a missing result bundle, the gate exits 1 as it should. Pass/fail on GitHub is recorded below once the first run finishes.
