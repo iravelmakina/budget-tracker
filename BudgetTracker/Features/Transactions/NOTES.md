@@ -4,6 +4,7 @@ Owner: Kseniia
 Scope: transaction list, add/edit form, amount parsing, grouping by day.
 
 Notes for this feature only (decisions, open questions, agent hints). Only the owner edits this file.
+Agent tasks for this feature are logged in `AGENT_WORKLOG.md` next to this file.
 
 ## Decisions
 - `TransactionsCoordinator` gets `categoryRepository` (row icons, colours, names; the category picker) and `settingsRepository` (base currency as the default for a new transaction). Wired in `AppCoordinator.start()`; announced to Iryna.
