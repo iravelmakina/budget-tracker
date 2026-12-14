@@ -1,0 +1,92 @@
+# Budget Tracker
+
+A personal finance app for iOS: log income and expenses, set monthly budgets per category, and see where the money goes.
+It's the final project for SE250 Apple Platform Development (KSE), built by a team of four.
+
+- UIKit screens built in code (no storyboards, no SwiftUI), iOS 17+
+- MVVM + Coordinator, dependency injection through one container (no singletons)
+- Combine for data flow from repositories to view models to views
+
+## Build and test
+
+Requirements: Xcode 26 and an "iPhone 17" simulator.
+
+```bash
+xcodebuild -project BudgetTracker.xcodeproj -scheme BudgetTracker -destination 'platform=iOS Simulator,name=iPhone 17' -enableCodeCoverage YES test
+```
+
+To get a coverage summary, add `-resultBundlePath build/tests.xcresult` to that command, then run:
+
+```bash
+xcrun xccov view --report --only-targets build/tests.xcresult
+```
+
+Or open `BudgetTracker.xcodeproj` in Xcode and press ⌘U.
+
+## Project setup: why synchronized folders
+
+The project uses Xcode's **synchronized folders**: each target points at a folder (`BudgetTracker/`, `BudgetTrackerTests/`, `BudgetTrackerUITests/`), and every file inside it is part of that target automatically.
+Adding, moving or deleting a Swift file **does not change `project.pbxproj`**. Four people adding files in parallel would otherwise conflict in that file constantly.
+No extra tool (such as XcodeGen) has to be installed on every machine and in CI.
+
+Only change `project.pbxproj` for build settings, new targets or Swift packages, and tell the team when you do.
+A non-Swift file inside `BudgetTracker/` is copied into the app as a resource. The feature `NOTES.md` files are excluded from that.
+
+## Structure
+
+Dependencies only point downwards.
+
+```
+BudgetTracker/
+  App/            composition root: AppDelegate, SceneDelegate, AppContainer (DI), AppCoordinator, ScreenFactory
+  Features/       one folder per feature, each with its own view models, view controllers and NOTES.md
+    Transactions/
+    Categories/
+    Analytics/
+    Settings/
+  Data/           repository implementations (in-memory now, Core Data next), seed data, networking later
+  Core/           models (Transaction, Category) and repository protocols. The shared contract.
+  DesignSystem/   colours, spacing, reusable views
+BudgetTrackerTests/     unit tests (XCTest)
+BudgetTrackerUITests/   UI tests (XCUITest)
+```
+
+Rules:
+- `Features` use only the protocols in `Core` (`TransactionRepository`, `CategoryRepository`), never a concrete store.
+- View controllers don't navigate. They call their view model, the view model calls a closure, and `AppCoordinator` pushes the next screen.
+- View models don't import UIKit. They expose state as `@Published` properties.
+- Escaping closures and Combine `sink`s capture `[weak self]`.
+- Money is `Decimal`, never `Double`.
+
+## Data contract (`Core`)
+
+- `Transaction`: `id`, `amount: Decimal` (always positive), `currencyCode`, `type` (`.income` / `.expense`), `categoryID`, `date`, `note`
+- `Category`: `id`, `name`, `iconName` (SF Symbol), `colorHex` ("#RRGGBB", use `UIColor(hex:)`), `monthlyLimit: Decimal?`
+- Repositories: `fetchAll`, `fetch(id:)`, `add`, `update`, `delete(id:)`, `deleteAll`. Errors are `RepositoryError.notFound` and `.duplicateID`.
+- `changes: AnyPublisher<[Model], Never>` sends the full current list on subscribe and again after every write, **always on the main thread**.
+
+Changes to `Core` go through Iryna and are announced in the team chat, because everyone compiles against it.
+
+## Who owns what
+
+| Area | Owner | Folder |
+|---|---|---|
+| Transactions: list, add/edit form | Kseniia | `Features/Transactions` |
+| Categories and budgets, notifications, design system | gangstapie | `Features/Categories`, `DesignSystem` |
+| Analytics: dashboard, charts | Kiril | `Features/Analytics` |
+| Data and infrastructure: Core, Data, App wiring, Settings, CI | Iryna | `Core`, `Data`, `App`, `Features/Settings`, `.github` |
+
+## How to add a screen
+
+1. Create the view model in your feature folder. Import only `Foundation`/`Combine`, take repositories as `init` parameters, and expose `@Published` state plus `var onSomething: (() -> Void)?` closures for navigation.
+2. Create the view controller next to it. It takes the view model in `init`, builds views in code, and binds with `viewModel.$state.sink { [weak self] … }.store(in: &cancellables)`.
+3. Add a `make…Screen()` method to `App/ScreenFactory.swift` that builds both from `AppContainer`.
+4. In `App/AppCoordinator.swift`, set the view model's closure and push or present the new screen. Capture `[weak self, weak navigationController]`.
+   The existing **Transactions → +** button is a working example: `makeTransactionsScreen(onAddTransaction:)` → `showAddTransaction(in:)`.
+5. Add unit tests for the view model with `InMemoryTransactionRepository` / `InMemoryCategoryRepository` as fakes. No mocking framework needed.
+
+## Process
+
+- `PLAN.md`: phases and acceptance criteria.
+- `AGENT_WORKLOG.md`: every AI-assisted task, with the command run and its real result.
+- `CLAUDE.md`: short shared guide for AI agents. Feature-specific notes go in that feature's `NOTES.md`.
