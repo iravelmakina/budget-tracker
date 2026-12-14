@@ -56,7 +56,7 @@ BudgetTracker/
     Categories/
     Analytics/
     Settings/
-  Data/           repository implementations (in-memory now, Core Data next), seed data, networking later
+  Data/           repository implementations: CoreData/ (used by the app) and InMemory/ (fakes for tests), seed data
   Core/           models (Transaction, Category) and repository protocols. The shared contract.
   DesignSystem/   colours, spacing, reusable views
 BudgetTrackerTests/     unit tests (XCTest)
@@ -78,6 +78,14 @@ Rules:
 - `changes: AnyPublisher<[Model], Never>` sends the full current list on subscribe and again after every write, **always on the main thread**.
 
 Changes to `Core` go through Iryna and are announced in the team chat, because everyone compiles against it.
+
+## Storage
+
+- The app stores data with **Core Data** in `Application Support/BudgetTracker.sqlite`. Demo data is added on the very first launch only, so "Clear all data" really clears it.
+- The schema is built in code (`Data/CoreData/CoreDataModel.swift`); there's no `.xcdatamodeld` file.
+- Every read and write runs on a background context (`performAndWait`), and `changes` delivers on the main thread, the same as the in-memory version.
+- Launching with `-uiTesting` (UI tests do this) or running unit tests uses a fresh **in-memory** Core Data store with demo data, so test runs never touch real data.
+- Only `App/AppContainer.swift` chooses the storage. Features use the `Core` protocols, so they work unchanged with either implementation.
 
 ## Who owns what
 

@@ -118,3 +118,39 @@ Run against a missing result bundle, the gate exits 1 as it should. Pass/fail on
 - `artifacts/README.md`: what each file is, plus links to the two successful CI runs.
 
 **Checked.** A first scan found one local DerivedData path in `coverage.txt`. I replaced it with `BudgetTracker.app:`. A second scan with `grep -nE "/Users/|temp|headway|sesskey|@|DerivedData" artifacts/*.txt` found nothing.
+
+## 2026-12-14: Phase 1, Core Data (Iryna, Claude Code / Claude Opus 5.5)
+
+**Task.** A Core Data stack with background contexts and main-thread delivery to subscribers. Core Data implementations of the same repository protocols, swapped in through the DI container with no feature code changes. Tests on an in-memory store, including a background save reaching the main-thread publisher. Branch `infra/core-data` from `main` at `ee49ef7`.
+
+**Decisions.**
+- The schema is built in code (`CoreDataModel`) rather than an `.xcdatamodeld`: the schema is readable in one file, and there's no XML model to merge-conflict on.
+- Records are plain `NSManagedObject`s mapped to the Core structs by key (`CoreDataMapping`), so features never see Core Data types.
+- A generic `CoreDataStore` mirrors `InMemoryStore`. Every read and write uses a fresh background context inside `performAndWait` (synchronous, so the `throws` API is unchanged), then publishes the new list on the main thread.
+- `AppContainer.makeDefault()` uses SQLite in Application Support, with demo data seeded once (tracked in UserDefaults). Under `-uiTesting` or unit tests it uses an in-memory store, seeded each time. If the store fails to load, it falls back to in-memory repositories.
+- `Features/` and `Core/` are unchanged (`git diff --stat main -- BudgetTracker/Features BudgetTracker/Core` is empty). The only other change is the UI test passing `-uiTesting`.
+
+**Run 1** (README command): `** TEST FAILED **`, a compile error in my new tests:
+```
+CoreDataRepositoryTests.swift:123:57: error: invalid conversion from throwing function of type '@Sendable () throws -> Void' to non-throwing function type '@Sendable @convention(block) () -> Void'
+```
+Fix: `XCTAssertNoThrow(try …)` inside the GCD closures made them throwing; replaced with `do { try … } catch { XCTFail(…) }`.
+
+**Run 2** (same command, after `simctl bootstatus -b`):
+```
+Executed 40 tests, with 0 failures (0 unexpected)
+Executed 2 tests, with 0 failures (0 unexpected)
+** TEST SUCCEEDED **
+0  BudgetTracker.app 27             94.92% (878/925)
+```
+No compiler warnings in project sources. Core Data files: model 100%, mapping 98%, store 97%, repositories 100%, stack 79% (the default store URL and the load-failure branch aren't covered).
+Saved as `artifacts/phase1-xcodebuild-test.txt` and `artifacts/phase1-coverage.txt`. A first private-data scan found local source paths in the coverage file; I stripped them, and the second scan was clean.
+
+**Manual check on the simulator** (the on-device SQLite path isn't covered by tests): installed the built app on iPhone 17, launched it, terminated it, launched it again, and read the store with `sqlite3`:
+```
+launch 1: transactions=10 categories=5
+launch 2: transactions=10 categories=5
+```
+The data persists, and the demo data isn't seeded twice.
+
+**Not done.** Not pushed; waiting for review. CI on this branch has not run yet.

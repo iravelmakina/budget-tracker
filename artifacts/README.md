@@ -6,6 +6,8 @@ Evidence behind the claims in `AGENT_WORKLOG.md`. These are real outputs, not ha
 |---|---|
 | `xcodebuild-test.txt` | Local run of the README test command on 2026-12-14 (Xcode 26.6, iPhone 17): every test case and the totals. 26 unit + 2 UI tests passed. |
 | `coverage.txt` | Code coverage from that same run: 95.29% (546/573 lines) for `BudgetTracker.app`, with a per-file breakdown. |
+| `phase1-xcodebuild-test.txt` | Run after adding Core Data (branch `infra/core-data`): 40 unit + 2 UI tests passed. |
+| `phase1-coverage.txt` | Coverage from that run: 94.92% (878/925 lines), per file, including the new `Data/CoreData` files. |
 
 CI runs of the same command on GitHub Actions (`macos-15`, Xcode 26.3):
 - PR #1 (`infra/ci`): https://github.com/iravelmakina/budget-tracker/actions/runs/49233859497 — success

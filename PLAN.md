@@ -11,14 +11,16 @@ Presentation: 15 Dec 2026. Priority: unblock the three feature owners first, the
 
 Acceptance: the CLAUDE.md test command passes. The four tabs show live counts from the repositories.
 
-## Phase 1: Core Data
-- Programmatic `NSManagedObjectModel` (no .xcdatamodeld, so there is no merge-unfriendly model file), `NSPersistentContainer`, and a background context for writes.
-- `CoreDataTransactionRepository` and `CoreDataCategoryRepository` with the same protocols and the same `RepositoryError`s.
-- `changes` delivered on the main thread after a background save.
-- `AppContainer.makeDefault()` switches to Core Data. A launch argument keeps UI tests on a clean in-memory store. No feature code changes.
-- Tests on an in-memory store (`/dev/null` URL): CRUD, errors, a background save reaches the main-thread publisher, a relaunch keeps data.
+## Phase 1: Core Data (done, branch `infra/core-data`)
+- Programmatic `NSManagedObjectModel` (no .xcdatamodeld, so there is no merge-unfriendly model file), `NSPersistentContainer`, and background contexts for reads and writes.
+- A generic `CoreDataStore` mirrors `InMemoryStore`. `CoreDataTransactionRepository` and `CoreDataCategoryRepository` implement the same protocols with the same `RepositoryError`s.
+- `changes` is delivered on the main thread after a background save.
+- `AppContainer.makeDefault()` uses Core Data: SQLite on device, seeded once; in-memory under `-uiTesting` and unit tests. No feature or Core code changed.
+- Tests on an in-memory store: CRUD, errors, exact `Decimal` round trip, sorting, a background save reaching the main-thread subscriber, 50 concurrent writes, data surviving a reopened SQLite file, repository deallocation, and the container's storage choice.
 
-## Phase 2: CI
+Acceptance: 40 unit + 2 UI tests pass, coverage 94.92%. Checked by hand on the simulator: the first launch seeds 10 transactions and 5 categories, and a relaunch keeps them without duplicates.
+
+## Phase 2: CI (done, PR #1)
 - `.github/workflows/test.yml`: `macos-15`, Xcode 26.x, the same `xcodebuild … -enableCodeCoverage YES test` command, then `xcrun xccov view --report --only-targets` printed in the log.
 
 ## Phase 3: if time remains
