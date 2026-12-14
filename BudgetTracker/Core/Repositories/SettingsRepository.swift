@@ -5,7 +5,7 @@ import Foundation
 /// (Transactions uses it as the default for new entries, Analytics for totals).
 ///
 /// Same rules as the other repositories: `baseCurrencyChanges` sends the current value on subscribe,
-/// then every change, always on the main thread.
+/// then every change on the main thread (the first value arrives on the subscribing thread, so subscribe from main).
 protocol SettingsRepository: AnyObject {
     var baseCurrencyCode: String { get }
     var baseCurrencyChanges: AnyPublisher<String, Never> { get }
