@@ -384,3 +384,13 @@ Passed total 128 passed 128 failed 0   (BudgetTrackerTests 116, BudgetTrackerUIT
 0  BudgetTracker.app 57             92.14% (2698/2928)
 Transactions module: 25 files 90.94% (1606/1766)
 ```
+
+## 2026-12-14: Transactions step 7, final check (Kseniia, Claude Code / Claude Opus 5.5)
+
+**Task.** Final run, module coverage, stability, presentation points.
+
+**Full run.** The step-6 run is on the same code (commit `9c84989`): 128 tests (116 unit, 12 UI), 0 failures; app 92.14%, Transactions module 90.94% (1606/1766). Per file: view models, coordinator, `BackgroundRunner`, filter 100%; `AmountParser` 97.3%, grouper 97.3%, row formatter 97.8%, `MoneyFormatter` 94.3%; controllers 84.6–92.9%; cells and small views 80–90%. The lines left uncovered are mostly `init(coder:)` and trait-change layout for accessibility text sizes.
+
+**Stability.** `-only-testing:BudgetTrackerTests -test-iterations 5`: 580 runs, 1 failure, in the infrastructure test `CoreDataRepositoryTests.testStoreIsReleasedWhileItsMainThreadUpdateIsStillQueued` ("the queued main-thread update keeps the store alive"), the same flaky test as in the test-move step; reported to Iryna. No Transactions test failed.
+
+**Not verified.** CI (Xcode 26.3) has not run this branch; local runs use Xcode 27.2 and are not proof that CI passes.
