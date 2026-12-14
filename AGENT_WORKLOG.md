@@ -281,3 +281,39 @@ README command: ** TEST SUCCEEDED **, 64 tests, 0 failures
 ```
 
 **Not done.** Not pushed; Iryna opens the PR.
+
+## 2026-12-14: Categories and budgets, notifications, design system (Kristina, Claude Code / Claude Opus 5.5)
+
+**Task.** Kristina's part of the task: a category list (CRUD, icon and colour choice) and a monthly limit screen with a progress bar; remaining, percentage used and overspending; local notifications at 80% and 100% of a limit, scheduled asynchronously with `UNUserNotificationCenter`; tests for the budget maths and its edge cases (zero limit, overspending, new month) and for the notification trigger with a mock; the shared design system (colours, fonts, reusable components, Dark Mode, Dynamic Type). Branch `feature/categories`, not committed or pushed (Kristina's instruction).
+
+**Built.** Details and decisions are in `Features/Categories/NOTES.md`.
+- `DesignSystem/`: `Palette`, `Typography`, `CornerRadius` and more `Spacing`, `CategoryIconView`, `BudgetProgressView`, `CardView`.
+- `Features/Categories/`: `BudgetCalculator` / `BudgetStatus`, `BudgetSummary`, `MoneyText`, `BudgetAlertMonitor`, `BudgetNotifications` (protocol, real scheduler, no-op), three view models, three view controllers, the cell, and the coordinator.
+- `App/` (Iryna's area, two small wiring changes, listed in NOTES for her review): `AppContainer.budgetNotifier`; `AppCoordinator` passes more dependencies to `CategoriesCoordinator`. `Core` is unchanged.
+- Tests: `BudgetCalculatorTests`, `BudgetNotificationTests` (monitor with a mock notifier; scheduler with a mock center), `CategoriesViewModelTests`, `CategoriesCoordinatorTests`, `DesignSystemTests`, `CategoriesUITests` (5 flows). `FeatureViewModelTests` and `FeatureCoordinatorTests` were updated for the new initializers. The existing UI tests pass unchanged: `categories.summary` keeps its identifier and text.
+
+**Mistakes on the way, found by tests or screenshots and fixed.**
+- Amounts showed as "$1,250.5". Now an amount has either no cents or both digits.
+- `@Published` sends before the value changes. The list's cell provider read `viewModel.rows`, so a new category appeared as an empty row and the amounts lagged one update behind (3 UI tests failed). The form's grids had the same problem. The view controllers now use the values their sinks receive.
+- At accessibility text sizes, the icon took the width and "Entertainment" broke mid-word (seen in a screenshot). The row now stacks the icon above the text.
+
+**Proving the new tests can fail.** Each target was broken on purpose and the test run, then the file was restored:
+- Cells reading `viewModel.rows` again: `testListCellsShowTheNewestDataRightAway` failed. Its first version passed even then, because the table wasn't on screen yet; it now lays out the window first.
+- Strong `self` in the monitor's sink: `testMonitorIsDeallocatedWhileRepositoriesLive` failed.
+- No launch baseline: `testBudgetsAlreadyOverAtLaunchDontNotify` failed.
+- `DateInterval.contains`, which includes the next month's first instant: `testNewMonthStartsFromZero` failed (5100 instead of 5000).
+
+**Run** (README command, after `simctl bootstatus -b`, plus `-derivedDataPath`/`-resultBundlePath` in the session scratchpad):
+```
+Executed 130 tests, with 0 failures (0 unexpected)
+Executed 11 tests, with 0 failures (0 unexpected)
+** TEST SUCCEEDED **
+0  BudgetTracker.app 50             91.59% (2789/3045)
+```
+No compiler warnings in project sources. Saved as `artifacts/categories-xcodebuild-test.txt` and `artifacts/categories-coverage.txt`, with 4 simulator screenshots (light, dark, accessibility text size).
+
+**Not verified.**
+- A real notification banner on a device or simulator. The scheduler is tested only against a mock center.
+- VoiceOver with Accessibility Inspector.
+- CI: nothing is pushed.
+
