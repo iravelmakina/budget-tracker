@@ -14,7 +14,7 @@ struct MonthTotals: Equatable {
 }
 
 struct CategorySpending: Equatable {
-    let categoryID: UUID
+    let categoryID: UUID?
     let category: Category?
     let amount: Decimal
     let share: Decimal
@@ -99,26 +99,33 @@ struct AnalyticsService {
         currencyCode: String,
         rates: ExchangeRates? = nil
     ) -> [CategorySpending] {
-        var amounts: [UUID: Decimal] = [:]
+        let categoriesByID = Dictionary(categories.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var amounts: [UUID?: Decimal] = [:]
         for transaction in transactions
         where transaction.type == .expense && contains(transaction.date, inMonth: month) {
             guard let value = amount(of: transaction, in: currencyCode, rates: rates) else { continue }
-            amounts[transaction.categoryID, default: 0] += value
+            let key = transaction.categoryID.flatMap { categoriesByID[$0] == nil ? nil : $0 }
+            amounts[key, default: 0] += value
         }
         let total = amounts.values.reduce(0, +)
         guard total > 0 else { return [] }
 
-        let categoriesByID = Dictionary(categories.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return amounts
             .map { id, amount in
-                CategorySpending(categoryID: id, category: categoriesByID[id], amount: amount, share: amount / total)
+                CategorySpending(
+                    categoryID: id,
+                    category: id.flatMap { categoriesByID[$0] },
+                    amount: amount,
+                    share: amount / total
+                )
             }
             .sorted { lhs, rhs in
                 if lhs.amount != rhs.amount { return lhs.amount > rhs.amount }
+                if (lhs.category == nil) != (rhs.category == nil) { return rhs.category == nil }
                 let lhsName = lhs.category?.name ?? ""
                 let rhsName = rhs.category?.name ?? ""
                 if lhsName != rhsName { return lhsName < rhsName }
-                return lhs.categoryID.uuidString < rhs.categoryID.uuidString
+                return (lhs.categoryID?.uuidString ?? "") < (rhs.categoryID?.uuidString ?? "")
             }
     }
 

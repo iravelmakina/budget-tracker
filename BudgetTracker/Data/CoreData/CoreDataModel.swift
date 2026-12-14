@@ -23,7 +23,7 @@ enum CoreDataModel {
             attribute("amount", .decimalAttributeType),        // Decimal, stored exactly
             attribute("currencyCode", .stringAttributeType),
             attribute("type", .stringAttributeType),           // TransactionType.rawValue
-            attribute("categoryID", .UUIDAttributeType),
+            attribute("categoryID", .UUIDAttributeType, optional: true),  // nil = no category
             attribute("date", .dateAttributeType),
             attribute("note", .stringAttributeType)
         ]

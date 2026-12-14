@@ -12,7 +12,6 @@ extension Transaction {
             let currencyCode = record.value(forKey: "currencyCode") as? String,
             let typeRaw = record.value(forKey: "type") as? String,
             let type = TransactionType(rawValue: typeRaw),
-            let categoryID = record.value(forKey: "categoryID") as? UUID,
             let date = record.value(forKey: "date") as? Date
         else { return nil }
 
@@ -21,7 +20,7 @@ extension Transaction {
             amount: amount.decimalValue,
             currencyCode: currencyCode,
             type: type,
-            categoryID: categoryID,
+            categoryID: record.value(forKey: "categoryID") as? UUID,
             date: date,
             note: record.value(forKey: "note") as? String ?? ""
         )

@@ -14,7 +14,8 @@ struct Transaction: Identifiable, Equatable, Hashable, Codable {
     /// ISO 4217 code, e.g. "UAH", "USD".
     var currencyCode: String
     var type: TransactionType
-    var categoryID: UUID
+    /// `nil` when the user saved the transaction without a category.
+    var categoryID: UUID?
     var date: Date
     /// Empty string when the user wrote nothing.
     var note: String
@@ -24,7 +25,7 @@ struct Transaction: Identifiable, Equatable, Hashable, Codable {
         amount: Decimal,
         currencyCode: String,
         type: TransactionType,
-        categoryID: UUID,
+        categoryID: UUID?,
         date: Date,
         note: String = ""
     ) {

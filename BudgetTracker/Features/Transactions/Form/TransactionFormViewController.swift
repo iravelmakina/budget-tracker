@@ -248,7 +248,7 @@ final class TransactionFormViewController: UIViewController {
         if displayedCategories.isEmpty {
             var content = UIListContentConfiguration.subtitleCell()
             content.text = String(localized: "No categories yet", comment: "Transaction form hint")
-            content.secondaryText = String(localized: "Add one in the Categories tab first.", comment: "Transaction form hint")
+            content.secondaryText = String(localized: "You can save without one, or add one in the Categories tab.", comment: "Transaction form hint")
             content.secondaryTextProperties.color = .secondaryLabel
             cell.contentConfiguration = content
             cell.accessoryType = .none
@@ -263,7 +263,7 @@ final class TransactionFormViewController: UIViewController {
                 content.image = UIImage(systemName: category.iconName)
                 content.imageProperties.tintColor = UIColor(hex: category.colorHex) ?? .systemGray
             } else {
-                content.secondaryText = String(localized: "Choose", comment: "No category selected")
+                content.secondaryText = String(localized: "None", comment: "No category selected")
                 content.image = nil
             }
             cell.contentConfiguration = content
