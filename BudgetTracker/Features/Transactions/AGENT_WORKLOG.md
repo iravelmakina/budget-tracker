@@ -141,6 +141,14 @@ Transactions module: 25 files 90.94% (1606/1766)
 
 **Run.** `xcodebuild … build-for-testing` (CLAUDE.md destination): `** TEST BUILD SUCCEEDED **`.
 
+## 2026-12-15: coordinator test timeout on slower CI runners (Kseniia, Claude Code / Claude Opus 5.5)
+
+**Task.** CI on Kiril's analytics PR (run 49404291026, `macos-15-intel`) failed one test: `TransactionsCoordinatorTests.testAddPresentsAnEmptyFormModally`, "Asynchronous wait failed: Exceeded timeout of 3 seconds". The same test passed on arm64 runners (main at `2c7ea52`, Kiril's `a75c42d`). Diagnosis was pasted in by Kseniia; not a bug, the first modal animation is slower on Intel.
+
+**Done.** Wait limits in `TransactionsCoordinatorTests` raised from 3 to 10 seconds (`waitUntil` default and the deallocation wait). The limit is only an upper bound; on a fast machine the tests finish as soon as the condition holds.
+
+**Run.** `xcodebuild … -only-testing:BudgetTrackerTests/TransactionsCoordinatorTests test` (CLAUDE.md destination): `Executed 6 tests, with 0 failures (0 unexpected) in 12.075 seconds`, `** TEST SUCCEEDED **`. Not verified on an Intel runner locally; CI on the PR will show it.
+
 ## 2026-12-15: transactions without a category (Kseniia, Claude Code / Claude Opus 5.5)
 
 **Task.** Let a transaction be saved without a category. Kseniia decided to make the Core and Data change herself in this PR instead of waiting for Iryna; Iryna reviews it.

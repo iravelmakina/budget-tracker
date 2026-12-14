@@ -39,7 +39,7 @@ final class TransactionsCoordinatorTests: XCTestCase {
         return coordinator
     }
 
-    private func waitUntil(_ condition: @escaping () -> Bool, timeout: TimeInterval = 3) {
+    private func waitUntil(_ condition: @escaping () -> Bool, timeout: TimeInterval = 10) {
         let predicate = NSPredicate { _, _ in condition() }
         wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: nil)], timeout: timeout)
     }
@@ -139,7 +139,7 @@ final class TransactionsCoordinatorTests: XCTestCase {
         }
 
         let released = NSPredicate { _, _ in weakCoordinator == nil && weakList == nil && weakForm == nil && weakFormViewModel == nil }
-        _ = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: released, object: nil)], timeout: 3)
+        _ = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: released, object: nil)], timeout: 10)
         XCTAssertNil(weakCoordinator, "coordinator")
         XCTAssertNil(weakList, "list screen")
         XCTAssertNil(weakForm, "form screen")
