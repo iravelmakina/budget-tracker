@@ -159,6 +159,16 @@ final class TransactionFormViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.note.count, TransactionFormViewModel.noteLimit)
     }
 
+    func testKeystrokeChecksUseTheSameRules() {
+        let viewModel = makeViewModel()
+
+        XCTAssertTrue(viewModel.canChangeAmount(to: "12,5"))
+        XCTAssertFalse(viewModel.canChangeAmount(to: "12,345"))
+        XCTAssertFalse(viewModel.canChangeAmount(to: "1,2,"))
+        XCTAssertTrue(viewModel.canChangeNote(to: String(repeating: "a", count: 100)))
+        XCTAssertFalse(viewModel.canChangeNote(to: String(repeating: "a", count: 101)))
+    }
+
     func testFutureDateIsClampedToNow() {
         let viewModel = makeViewModel()
 

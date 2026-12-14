@@ -11,18 +11,25 @@ final class TransactionsUITests: XCTestCase {
         app.launch()
     }
 
-    func testListShowsSeedData() {
-        let summary = app.staticTexts["transactions.summary"]
-        XCTAssertTrue(summary.waitForExistence(timeout: 5))
-        XCTAssertEqual(summary.label, "10 transactions")
+    func testListShowsSeedDataGroupedByDay() {
+        let list = app.tables["transactions.list"]
+        XCTAssertTrue(list.waitForExistence(timeout: 5))
+        XCTAssertTrue(header(startingWith: "Today", in: list).waitForExistence(timeout: 5))
+        XCTAssertTrue(header(startingWith: "Yesterday", in: list).exists)
+        XCTAssertGreaterThan(list.cells.matching(identifier: "transactions.cell").count, 0)
     }
 
-    func testAddButtonOpensAddTransactionScreen() {
+    private func header(startingWith title: String, in list: XCUIElement) -> XCUIElement {
+        list.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+    }
+
+    func testAddButtonOpensTheForm() {
         let addButton = app.buttons["transactions.add"]
         XCTAssertTrue(addButton.waitForExistence(timeout: 5))
 
         addButton.tap()
 
-        XCTAssertTrue(app.staticTexts["addTransaction.placeholder"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["New Transaction"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["transactionForm.save"].isEnabled)
     }
 }

@@ -317,3 +317,27 @@ View model coverage: list 100%, form 100%, picker 100%, `BackgroundRunner` 100%.
 Repeat run of the three view-model test classes with `-test-iterations 5`: `Executed 165 tests, with 0 failures`.
 
 **Proving the memory tests can fail.** With `[weak self]` removed from the list's state sink and the form's save completion, `testDeallocatesWithDeleteStillRunning` and `testDeallocatesWithSaveStillRunning` failed (`XCTAssertNil failed: "BudgetTracker.TransactionsListViewModel"` / `"…TransactionFormViewModel"`). Files restored.
+
+## 2026-12-14: Transactions step 4, screens (Kseniia, Claude Code / Claude Opus 5.5)
+
+**Task.** UIKit screens for the list, the add / edit form and the category picker; replace the placeholder.
+
+**Built.**
+- List: `TransactionsListViewController` (inset-grouped table, `UITableViewDiffableDataSource<Date, UUID>`, changed rows reconfigured, headers refreshed with the day's net total), `TransactionCell` (category icon in its colour, name, one-line note, signed amount, green for income; vertical layout at accessibility text sizes; one VoiceOver label per row), `TransactionsSectionHeaderView`, `TransactionsEmptyStateView` ("No transactions yet" with "Add transaction"; "No expenses yet" / "No income yet" for the filter), `TransactionRowFormatter` (row text and VoiceOver label, e.g. "Groceries, expense, 250.00 Ukrainian hryvnias, 14 December, note: Silpo"). Filter segmented control, "+" button, swipe "Delete" with success haptic, error alert.
+- Form: `TransactionFormViewController` with type, amount (decimal pad, currency symbol, "Done" toolbar, focused when adding), category row or a hint when there are no categories, compact date picker capped at now, note (100 characters), inline amount error, "Delete Transaction" with confirmation, "Discard changes?" on Cancel and on swipe-down (`isModalInPresentation`, `presentationControllerDidAttemptToDismiss`).
+- `CategoryPickerViewController`; `CategoryIconView`, `Haptics`.
+- `TransactionsCoordinator`: list as the root, form presented in its own navigation controller, picker pushed inside it; closures capture `self`, the form view model and the form navigation controller weakly.
+- Placeholder `TransactionsViewController` / `TransactionsViewModel` and their test removed. Teammates' tests updated by one line each, as README step 6 asks: `AppCoordinatorTests` (list type), `SettingsUITests` (empty Transactions screen after "Clear all data"), `TabNavigationUITests` (`transactions.list`).
+
+**Found by looking at screenshots, not by tests.** After picking a category the row still said "Choose" while Save was enabled. Cause: `@Published` sends the new value before the property changes (`willSet`), and the sink reloaded the row, which re-read the old value from the view model. Fix: the form and the picker render the values the publisher sent. Regression test `TransactionFormViewControllerTests.testSelectedCategoryAppearsInItsRow`; with the old line put back it fails (`"Choose"` is not equal to `"Groceries"`).
+
+**Also checked.** `NumberFormatter` with `.currencyPlural` ignores `currencyCode` (it said "British pounds" for UAH in `en_GB`); the currency is passed through `Locale.Components` instead. The first UI run failed on `staticTexts["Today"]` because the header's label includes the total; the test now matches the label prefix.
+
+**Run** (CLAUDE.md command with a result bundle):
+```
+Executed 123 tests, with 0 failures (0 unexpected)
+Executed 7 tests, with 0 failures (0 unexpected)
+** TEST SUCCEEDED **
+0  BudgetTracker.app 57             84.54% (2489/2944)
+```
+App coverage fell from 96% because the new screens are only partly driven by UI tests so far (picker controller 0%, form controller 59%); step 6 adds the UI flows.

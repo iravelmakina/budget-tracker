@@ -119,6 +119,14 @@ final class TransactionFormViewModel {
         note = String(text.prefix(Self.noteLimit))
     }
 
+    func canChangeAmount(to text: String) -> Bool {
+        parser.isAcceptableInput(text)
+    }
+
+    func canChangeNote(to text: String) -> Bool {
+        text.count <= Self.noteLimit
+    }
+
     func didTapCategory() {
         onSelectCategory?(category)
     }

@@ -13,14 +13,14 @@ final class TabNavigationUITests: XCTestCase {
     }
 
     func testEveryTabShowsItsScreenWithSeedData() {
-        XCTAssertTrue(app.staticTexts["transactions.summary"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.tables["transactions.list"].waitForExistence(timeout: 5))
 
         // The element that proves each tab's screen is showing.
         let screens: [(tab: String, element: XCUIElement)] = [
             ("Categories", app.staticTexts["categories.summary"]),
             ("Analytics", app.staticTexts["analytics.summary"]),
             ("Settings", app.cells["settings.baseCurrency"]),
-            ("Transactions", app.staticTexts["transactions.summary"])
+            ("Transactions", app.tables["transactions.list"])
         ]
         for (tab, element) in screens {
             app.tabBars.buttons[tab].tap()

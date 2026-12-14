@@ -4,20 +4,45 @@ import XCTest
 
 @MainActor
 final class TransactionsCoordinatorTests: XCTestCase {
-    func testStartsWithListAndPushesAddScreen() throws {
+    private var window: UIWindow?
+
+    override func tearDown() {
+        window?.isHidden = true
+        window = nil
+        super.tearDown()
+    }
+
+    private func makeCoordinator() -> TransactionsCoordinator {
         let coordinator = TransactionsCoordinator(
             navigationController: UINavigationController(),
             transactionRepository: InMemoryTransactionRepository(),
             categoryRepository: InMemoryCategoryRepository(),
             settingsRepository: InMemorySettingsRepository()
         )
+        let window = UIWindow(frame: UIScreen.main.bounds)
+        window.rootViewController = coordinator.navigationController
+        window.makeKeyAndVisible()
+        self.window = window
+        return coordinator
+    }
+
+    func testStartsWithTheList() {
+        let coordinator = makeCoordinator()
 
         coordinator.start()
-        XCTAssertTrue(coordinator.navigationController.topViewController is TransactionsViewController)
+
+        XCTAssertTrue(coordinator.navigationController.topViewController is TransactionsListViewController)
+    }
+
+    func testAddPresentsTheFormModally() throws {
+        let coordinator = makeCoordinator()
+        coordinator.start()
 
         coordinator.showAddTransaction()
-        let top = try XCTUnwrap(coordinator.navigationController.topViewController)
-        XCTAssertEqual(top.title, "Add transaction")
-        XCTAssertEqual(coordinator.navigationController.viewControllers.count, 2)
+
+        let presented = try XCTUnwrap(coordinator.navigationController.presentedViewController as? UINavigationController)
+        let form = try XCTUnwrap(presented.topViewController as? TransactionFormViewController)
+        XCTAssertEqual(form.title, "New Transaction")
+        XCTAssertTrue(presented.presentationController?.delegate === form)
     }
 }
