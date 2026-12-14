@@ -34,7 +34,13 @@ Acceptance: 40 unit + 2 UI tests pass, coverage 94.92%. Checked by hand on the s
 
 Acceptance: 51 unit + 5 UI tests pass, coverage 94.45%.
 
-Skipped for time: currency rates (URLSession + Combine client with a cache, tested with a mocked `URLProtocol`).
+## Phase 4: Exchange rates (branch `infra/currency-rates`)
+- Was skipped for time in Phase 3; added before the presentation because it is part of the infrastructure task.
+- New Core contract, additive: `ExchangeRates` (UAH per unit, `convert`, `price`) and `ExchangeRateService` with `ExchangeRateError`. Announce in the team chat; Analytics can use it for totals in the base currency.
+- `NBUExchangeRateService`: NBU public API (has UAH, no key), `URLSession` + Combine, decode off main, deliver on main, `Decimal` from text. Cache in memory and `UserDefaults`: fresh for an hour, last good rates on failure.
+- `FixedExchangeRateService` for unit tests and `-uiTesting`, so no test touches the network.
+- Settings: an "Exchange rates in <base>" section, pull to refresh, error row when there are no rates.
+- Tests: conversion maths; the client with a mocked `URLProtocol` and an injected clock (exact decoding, main-thread delivery, fresh cache = no request, expiry, cache survives a relaunch, failed refresh falls back, 503, bad JSON, no connection, deallocation); the Settings view model (rows, base-currency change, error, failed refresh keeps rows, deallocation); one UI test.
 
 ## Risks
 - A Core contract change after Phase 0 breaks teammates' builds, so announce it first and keep changes additive.

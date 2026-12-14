@@ -30,7 +30,8 @@ final class FeatureCoordinatorTests: XCTestCase {
             navigationController: UINavigationController(),
             transactionRepository: InMemoryTransactionRepository(),
             categoryRepository: InMemoryCategoryRepository(),
-            settingsRepository: settingsRepository
+            settingsRepository: settingsRepository,
+            exchangeRateService: FixedExchangeRateService()
         )
         coordinator.start()
         XCTAssertTrue(coordinator.navigationController.topViewController is SettingsViewController)

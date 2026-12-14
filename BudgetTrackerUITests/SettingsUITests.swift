@@ -27,6 +27,30 @@ final class SettingsUITests: XCTestCase {
         XCTAssertEqual(currencyRow.value as? String, "EUR")
     }
 
+    func testShowsExchangeRatesInTheBaseCurrency() {
+        // UI tests use fixed rates (NBU, 15.12.2026), never the network.
+        // Numbers follow the simulator's region, so the decimal separator may be "." or ",".
+        let usd = app.cells["settings.rate.USD"]
+        XCTAssertTrue(usd.waitForExistence(timeout: 5))
+        XCTAssertTrue(matches(usd.value, "45[.,]3354 UAH"), "got \(String(describing: usd.value))")
+
+        app.cells["settings.baseCurrency"].tap()
+        let euro = app.cells["currency.EUR"]
+        XCTAssertTrue(euro.waitForExistence(timeout: 5))
+        euro.tap()
+
+        // Back on Settings, prices are now in EUR, and the hryvnia has its own row.
+        let hryvnia = app.cells["settings.rate.UAH"]
+        XCTAssertTrue(hryvnia.waitForExistence(timeout: 5))
+        XCTAssertTrue(matches(hryvnia.value, "0[.,]0205 EUR"), "got \(String(describing: hryvnia.value))")
+        XCTAssertFalse(app.cells["settings.rate.EUR"].exists)
+    }
+
+    private func matches(_ value: Any?, _ pattern: String) -> Bool {
+        guard let text = value as? String else { return false }
+        return NSPredicate(format: "SELF MATCHES %@", pattern).evaluate(with: text)
+    }
+
     func testCancellingClearKeepsData() {
         let storedRow = app.cells["settings.storedData"]
         XCTAssertTrue(storedRow.waitForExistence(timeout: 5))

@@ -320,3 +320,27 @@ The screens were also checked by hand on the simulator in light and dark mode ne
 **Not done.**
 - Converting other currencies once exchange rates (PR #8) are in `main`.
 - Tell the team about the shared changes: the `settingsRepository` line in `AppCoordinator` (Iryna) and the app icon setting in the project file.
+
+## 2026-12-15: exchange rates (Iryna, Claude Code / Claude Opus 5.5)
+
+**Task.** Currency rates through an API (URLSession + Combine, cache, tests with a mocked `URLProtocol`) were in the infrastructure task but skipped for time in Phase 3. Iryna asked for them before the presentation. Branch `infra/currency-rates`, stacked on `fix/flaky-dealloc-test` so its CI does not hit that flaky test.
+
+**Decision: NBU API.** `bank.gov.ua/NBUStatService/v1/statdirectory/exchange?json` is public, needs no key and has every rate against UAH, the app's default currency (Frankfurter/ECB has no UAH). One request was made to check the real format: `{"cc":"USD","rate":45.3354,"exchangedate":"15.12.2026",…}`, all five supported currencies present.
+
+**Done.**
+- `Core` (additive, to be announced in the team chat): `ExchangeRates` (UAH per unit, UAH = 1, `convert(_:from:to:)`, `price(of:in:)`, `Decimal`) and `ExchangeRateService` with `ExchangeRateError` (`.network`, `.badStatus`, `.invalidResponse`, readable messages).
+- `Data/Network/NBUExchangeRateService`: `dataTaskPublisher`, status check and decoding off main, delivery on main. Rates become `Decimal` from their shortest text, so `45.3354` stays exact. Cache in memory and `UserDefaults` (rates stored as text): no request while younger than an hour, last good rates returned when a request fails.
+- `Data/InMemory/FixedExchangeRateService` (NBU rates of 15.12.2026) for unit tests and `-uiTesting`; `AppContainer` picks NBU on device. Settings gets the service through `AppCoordinator` → `SettingsCoordinator`.
+- Settings: "Exchange rates in <base>" section with the other supported currencies, recomputed when the base currency changes, source and date in the footer, pull to refresh; a failed refresh keeps the shown rows.
+- Tests: `ExchangeRatesTests` (2), `NBUExchangeRateServiceTests` (9, mocked `URLProtocol`, injected clock, no network), `SettingsRatesTests` (5), one UI test. Existing tests now pass the fixed service explicitly (no `Data` default inside a feature).
+
+**Checks.**
+- Live, in a throwaway UI test outside the repo (no `-uiTesting`): Settings showed 45,3354 / 48,785 / 58,4116 / 10,9248 UAH from NBU for 15 Dec 2026. It also showed the numbers follow the device region (comma), so the UI test now accepts "." or ",".
+- README command (on top of the flaky-test fix):
+```
+** TEST SUCCEEDED **   81 tests, 0 failures, 0 Swift warnings
+0  BudgetTracker.app 39             94.50% (1408/1490)
+NBUExchangeRateService.swift 98.84%, ExchangeRates.swift 100%, SettingsViewModel.swift 99.17%
+```
+
+**Not done.** Not pushed. Iryna announces the new `Core` contract in the team chat; Kiril can use `ExchangeRateService` (and `SettingsRepository`) in Analytics by adding them to `AnalyticsCoordinator.init`, with the one-line `AppCoordinator` change through Iryna. Merge order: `fix/flaky-dealloc-test` first, then this branch.

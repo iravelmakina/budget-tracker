@@ -2,20 +2,38 @@ import Combine
 import UIKit
 
 /// Settings screen (owner: Iryna): a grouped table like the system Settings app.
+/// Pull down to reload the exchange rates.
 final class SettingsViewController: UIViewController {
     private enum Row {
         case baseCurrency
+        case rate(SettingsViewModel.RateRow)
+        /// "Loading…" or an error, shown instead of the rate rows.
+        case ratesStatus(String)
         case storedData
         case clearData
     }
 
-    private let sections: [(title: String?, footer: String?, rows: [Row])] = [
-        ("General", "Your preferred currency, saved on this device.", [.baseCurrency]),
-        ("Data", "Deletes every transaction and category on this device.", [.storedData, .clearData])
-    ]
+    /// Built from the view model each time, because the rate rows change.
+    private var sections: [(title: String?, footer: String?, rows: [Row])] {
+        let rates: (footer: String?, rows: [Row])
+        switch viewModel.ratesState {
+        case .loading:
+            rates = (nil, [.ratesStatus("Loading…")])
+        case .loaded(let rateRows, let source):
+            rates = ("\(source). Pull down to refresh.", rateRows.map(Row.rate))
+        case .failed(let message):
+            rates = ("Pull down to try again.", [.ratesStatus(message)])
+        }
+        return [
+            ("General", "Your preferred currency, saved on this device.", [.baseCurrency]),
+            ("Exchange rates in \(viewModel.baseCurrencyCode)", rates.footer, rates.rows),
+            ("Data", "Deletes every transaction and category on this device.", [.storedData, .clearData])
+        ]
+    }
 
     private let viewModel: SettingsViewModel
     private let tableView = UITableView(frame: .zero, style: .insetGrouped)
+    private let refreshControl = UIRefreshControl()
     private var cancellables = Set<AnyCancellable>()
 
     init(viewModel: SettingsViewModel) {
@@ -38,13 +56,20 @@ final class SettingsViewController: UIViewController {
         tableView.delegate = self
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "cell")
         tableView.accessibilityIdentifier = "settings.table"
+        refreshControl.addAction(UIAction { [weak self] _ in self?.viewModel.loadRates() }, for: .valueChanged)
+        tableView.refreshControl = refreshControl
         bind()
     }
 
     private func bind() {
         // Any change to the shown values redraws the (tiny) table.
-        Publishers.CombineLatest3(viewModel.$baseCurrencyCode, viewModel.$transactionCount, viewModel.$categoryCount)
+        Publishers.CombineLatest4(viewModel.$baseCurrencyCode, viewModel.$transactionCount, viewModel.$categoryCount, viewModel.$ratesState)
             .sink { [weak self] _ in self?.tableView.reloadData() }
+            .store(in: &cancellables)
+
+        viewModel.$isLoadingRates
+            .filter { !$0 }
+            .sink { [weak self] _ in self?.refreshControl.endRefreshing() }
             .store(in: &cancellables)
 
         viewModel.$errorMessage
@@ -106,6 +131,21 @@ extension SettingsViewController: UITableViewDataSource {
             cell.selectionStyle = .default
             cell.accessibilityIdentifier = "settings.baseCurrency"
             cell.accessibilityTraits = .button
+        case .rate(let rate):
+            content.text = rate.title
+            content.secondaryText = rate.value
+            cell.accessoryType = .none
+            cell.selectionStyle = .none
+            cell.accessibilityIdentifier = "settings.rate.\(rate.code)"
+            cell.accessibilityTraits = .none
+        case .ratesStatus(let text):
+            content = UIListContentConfiguration.cell()
+            content.text = text
+            content.textProperties.color = .secondaryLabel
+            cell.accessoryType = .none
+            cell.selectionStyle = .none
+            cell.accessibilityIdentifier = "settings.ratesStatus"
+            cell.accessibilityTraits = .none
         case .storedData:
             content.text = "Stored"
             content.secondaryText = viewModel.storedDataText
@@ -134,7 +174,7 @@ extension SettingsViewController: UITableViewDelegate {
     func tableView(_ tableView: UITableView, shouldHighlightRowAt indexPath: IndexPath) -> Bool {
         switch sections[indexPath.section].rows[indexPath.row] {
         case .baseCurrency: return true
-        case .storedData: return false
+        case .rate, .ratesStatus, .storedData: return false
         case .clearData: return viewModel.canClearData
         }
     }
