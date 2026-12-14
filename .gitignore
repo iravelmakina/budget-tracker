@@ -1,0 +1,12 @@
+.DS_Store
+DerivedData/
+build/
+*.xcresult
+xcuserdata/
+*.xcuserstate
+.build/
+.swiftpm/
+.env
+
+# Course materials for agents (not for the public repo)
+.context/
