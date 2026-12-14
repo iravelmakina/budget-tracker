@@ -240,3 +240,26 @@ Saved as `artifacts/review-fixes-xcodebuild-test.txt` and `artifacts/review-fixe
 - Feature owners must update the placeholder-based tests in the same PR that replaces each placeholder.
 - Whether to split `AppCoordinator` into per-feature coordinators (suggested in the 23 Nov lecture; one coordinator plus a factory was shown on 25 Nov).
 - VoiceOver output was not checked with Accessibility Inspector.
+
+## 2026-12-14: per-feature coordinators (Iryna, Claude Code / Claude Opus 5.5)
+
+**Task.** The architecture reviewer found that `AppCoordinator` and `ScreenFactory` held every feature's screens and routes, and the README told all four owners to edit those two files. The 23 Nov lecture recommends "as many coordinators as we have… features", with the main coordinator "just switching between those subcoordinators". Iryna left the decision to the agent. Decision: split now, because GitHub showed no teammate branches or PRs yet, so nothing had to be moved, and tonight three owners would otherwise edit the same two files. Branch `infra/feature-coordinators`, stacked on `infra/review-fixes` (PR #5).
+
+**Done.**
+- `Features/<Name>/<Name>Coordinator.swift` for Transactions, Categories, Analytics and Settings. Each one gets its navigation controller and only the `Core` protocols it needs through `init`, builds its own screens, and handles its routes with `[weak self]`.
+- `AppCoordinator` now only builds the tab bar, creates and starts the four coordinators, and keeps them alive; nothing points back to it. `ScreenFactory` is removed. `SceneDelegate` passes the container.
+- Route methods `showAddTransaction()` and `showCurrencyPicker()` are internal so they can be unit-tested. The new `FeatureCoordinatorTests` cover each start screen, the add-transaction push, and the picker (choose EUR → saved → back on Settings).
+- README ("How to add a screen" now says to edit only your own coordinator), PLAN and Settings NOTES are updated.
+
+**Proving the deallocation test still catches leaks.** I made the Transactions route capture `self` strongly; the test failed with `not deallocated: ["UINavigationController", "TransactionsViewController"]`. The file was then restored.
+
+**Run** (README command, after `simctl bootstatus -b`):
+```
+Executed 58 tests, with 0 failures (0 unexpected)
+Executed 6 tests, with 0 failures (0 unexpected)
+** TEST SUCCEEDED **
+0  BudgetTracker.app 35             94.85% (1179/1243)
+```
+All five coordinator files: 100% line coverage. The UI tests are unchanged and still pass, so the app behaves the same.
+
+**Not done.** Teammates need to know about the new "How to add a screen" before they start; Iryna to post it in the team chat. Merge order: PR #5 first, then this branch.

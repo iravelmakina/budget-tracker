@@ -50,8 +50,8 @@ Dependencies only point downwards: `Features` see only `Core` (protocols, models
 
 ```
 BudgetTracker/
-  App/            composition root: AppDelegate, SceneDelegate, AppContainer (DI), AppCoordinator, ScreenFactory
-  Features/       one folder per feature, each with its own view models, view controllers and NOTES.md
+  App/            composition root: AppDelegate, SceneDelegate, AppContainer (DI), AppCoordinator (tab bar + one coordinator per feature)
+  Features/       one folder per feature, each with its own coordinator, view models, view controllers and NOTES.md
     Transactions/
     Categories/
     Analytics/
@@ -65,7 +65,7 @@ BudgetTrackerUITests/   UI tests (XCUITest)
 
 Rules:
 - `Features` use only the protocols in `Core` (`TransactionRepository`, `CategoryRepository`, `SettingsRepository`), never a concrete store.
-- View controllers don't navigate. They call their view model, the view model calls a closure, and `AppCoordinator` pushes the next screen.
+- View controllers don't navigate. They call their view model, the view model calls a closure, and the feature's coordinator (e.g. `TransactionsCoordinator`) pushes the next screen. `AppCoordinator` only builds the tabs and starts the four feature coordinators, as in the 23 Nov lecture ("main coordinator… switching between those subcoordinators").
 - View models don't import UIKit. They expose state as `@Published` properties.
 - Escaping closures and Combine `sink`s capture `[weak self]`.
 - Money is `Decimal`, never `Double`.
@@ -101,10 +101,11 @@ Changes to `Core` go through Iryna and are announced in the team chat, because e
 
 1. Create the view model in your feature folder. Import only `Foundation`/`Combine`, take repositories as `init` parameters, and expose `@Published` state plus `var onSomething: (() -> Void)?` closures for navigation.
 2. Create the view controller next to it. It takes the view model in `init`, builds views in code, and binds with `viewModel.$state.sink { [weak self] … }.store(in: &cancellables)`.
-3. Add a `make…Screen()` method to `App/ScreenFactory.swift` that builds both from `AppContainer`.
-4. In `App/AppCoordinator.swift`, set the view model's closure and push or present the new screen. Capture `[weak self, weak navigationController]`.
-   The existing **Transactions → +** button is a working example: `makeTransactionsScreen(onAddTransaction:)` → `showAddTransaction(in:)`.
-5. Add unit tests for the view model with `InMemoryTransactionRepository` / `InMemoryCategoryRepository` as fakes. No mocking framework needed.
+3. In **your feature's coordinator** (`Features/<Name>/<Name>Coordinator.swift`), add a `show…()` method that builds the view model and view controller and pushes it, and set the closure that triggers it with `[weak self]`. You only touch files in your own folder.
+   The existing **Transactions → +** button is a working example: `TransactionsCoordinator.start()` sets `onAddTransaction`, and `showAddTransaction()` pushes the screen. Settings → Base currency → picker is a second one.
+4. If your feature needs a repository it doesn't have yet, add it to your coordinator's `init` and pass it from `AppCoordinator.start()`. That one-line change in `App/` goes through Iryna.
+5. Add unit tests for the view model with `InMemoryTransactionRepository` / `InMemoryCategoryRepository` / `InMemorySettingsRepository` as fakes, and a route test like `FeatureCoordinatorTests`. No mocking framework needed.
+6. If you replace a placeholder, update the tests that check it in the same PR (`TabNavigationUITests`, `SettingsUITests`, `FeatureViewModelTests`, `AppCoordinatorTests`, `FeatureCoordinatorTests`).
 
 ## Process
 
