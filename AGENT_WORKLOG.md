@@ -290,3 +290,30 @@ Unit tests: 80 (59 before + 21 new). Coverage of the new files: `AmountParser` 9
 **Proving the tests can fail.** Temporarily allowed 3 fraction digits and sorted days oldest first: `AmountParserTests` 5 failures, `TransactionGrouperTests` 3 failures (e.g. `["Yesterday", "Today"]` is not equal to `["Today", "Yesterday"]`). Files restored.
 
 **Noticed, not ours.** One full run failed once in `CoreDataRepositoryTests.testStoreIsReleasedWhileItsMainThreadUpdateIsStillQueued` ("the queued main-thread update keeps the store alive"); the next three unit runs passed. Timing-dependent; reported to Iryna. Xcode, while open, rewrites `project.pbxproj` (same settings, sections reordered); those rewrites are discarded, not committed.
+
+## 2026-12-14: Transactions step 3, view models (Kseniia, Claude Code / Claude Opus 5.5)
+
+**Task.** The three view models of the module and their unit tests, no UIKit.
+
+**Built.**
+- `TransactionsListViewModel`: `State` is `loading` / `empty(noTransactions | noExpenses | noIncome)` / `content([TransactionSection])`. Transactions, categories and the filter are combined with `CombineLatest3`; grouping runs on a serial background queue and only the result is set on main. Delete runs off main through `BackgroundRunner`; success sends `deleteSucceeded` (for the haptic), failure sets `errorMessage` (an alert over the list).
+- `TransactionFormViewModel`: add / edit modes, field inputs as methods, `isSaveEnabled` and `hasUnsavedChanges` derived with `CombineLatest` and `assign(to: &$…)` (no strong reference to `self`). Amounts are compared by value, so "1250.50" equals the prefilled "1250,5". New transactions take the base currency from `SettingsRepository`; edited ones keep theirs. Note limited to 100 characters, future dates clamped, save / delete off main, errors keep the form.
+- `CategoryPickerViewModel`: every category (no type in `Category`), current selection, `onSelect`.
+- `Shared/BackgroundRunner` (serial queue, result on main), `AmountParser.editingText(for:locale:)`, `MoneyFormatter.currencySymbol(for:)`.
+- Tests: `TransactionsListViewModelTests`, `TransactionFormViewModelTests`, `CategoryPickerViewModelTests`, with `MockTransactionRepository` (records writes, can throw) and `waitForValue` (expectations, no `sleep`).
+
+**Deviation from the brief.** `State` has no `error` case: the only errors come from writes, and replacing the list with an error screen would hide the data, so they are an alert (`errorMessage`).
+
+**Kseniia's request.** No comments in the module's code and tests; 103 comment lines removed from the files written so far.
+
+**Run** (CLAUDE.md command with a result bundle):
+```
+Executed 115 tests, with 0 failures (0 unexpected)
+Executed 7 tests, with 0 failures (0 unexpected)
+** TEST SUCCEEDED **
+0  BudgetTracker.app 45             96.00% (1705/1776)
+```
+View model coverage: list 100%, form 100%, picker 100%, `BackgroundRunner` 100%.
+Repeat run of the three view-model test classes with `-test-iterations 5`: `Executed 165 tests, with 0 failures`.
+
+**Proving the memory tests can fail.** With `[weak self]` removed from the list's state sink and the form's save completion, `testDeallocatesWithDeleteStillRunning` and `testDeallocatesWithSaveStillRunning` failed (`XCTAssertNil failed: "BudgetTracker.TransactionsListViewModel"` / `"…TransactionFormViewModel"`). Files restored.

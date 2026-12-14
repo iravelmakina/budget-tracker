@@ -25,7 +25,6 @@ final class TransactionGrouperTests: XCTestCase {
         grouper().sections(for: transactions, categories: [groceries], filter: filter)
     }
 
-
     func testEmptyInputGivesNoSections() {
         XCTAssertEqual(sections([]), [])
     }
@@ -46,7 +45,6 @@ final class TransactionGrouperTests: XCTestCase {
     func testPastYearIncludesYear() {
         XCTAssertEqual(sections([transaction("1", on: kyiv.date(2025, 12, 31))]).map(\.title), ["31 December 2025"])
     }
-
 
     func testDaysNewestFirstAndRowsNewestFirst() {
         let morning = transaction("1", on: kyiv.date(2026, 12, 14, 8))
@@ -91,7 +89,6 @@ final class TransactionGrouperTests: XCTestCase {
         XCTAssertEqual(inUTC.map(\.title), ["Yesterday"])
     }
 
-
     func testNetTotalIsIncomeMinusExpenses() {
         let day = kyiv.date(2026, 12, 14)
         let result = sections([
@@ -116,7 +113,6 @@ final class TransactionGrouperTests: XCTestCase {
             MoneyAmount(amount: decimal("15"), currencyCode: "USD")
         ])
     }
-
 
     func testFilterKeepsOnlyMatchingTypeAndTotalsWhatIsShown() {
         let day = kyiv.date(2026, 12, 14)

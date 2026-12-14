@@ -2,7 +2,6 @@ import XCTest
 @testable import BudgetTracker
 
 final class MoneyFormatterTests: XCTestCase {
-    /// Ukrainian locale: "1 000,00 ₴" with no-break spaces (U+00A0).
     private let formatter = MoneyFormatter(locale: Locale(identifier: "uk_UA"))
     private let nbsp = "\u{00A0}"
     private let minus = "\u{2212}"
@@ -25,6 +24,11 @@ final class MoneyFormatterTests: XCTestCase {
 
     func testDecimalStaysExact() {
         XCTAssertEqual(formatter.string(decimal("1250.50"), currencyCode: "UAH"), "1\(nbsp)250,50\(nbsp)₴")
+    }
+
+    func testCurrencySymbol() {
+        XCTAssertEqual(formatter.currencySymbol(for: "UAH"), "₴")
+        XCTAssertEqual(MoneyFormatter(locale: Locale(identifier: "en_US")).currencySymbol(for: "USD"), "$")
     }
 
     func testNetTotalSign() {

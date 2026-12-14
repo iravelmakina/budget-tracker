@@ -7,7 +7,6 @@ final class TransactionsUITests: XCTestCase {
         super.setUp()
         continueAfterFailure = false
         app = XCUIApplication()
-        // Fresh in-memory store with seed data, so every run starts from the same state.
         app.launchArguments = ["-uiTesting"]
         app.launch()
     }

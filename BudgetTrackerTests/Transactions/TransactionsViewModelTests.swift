@@ -1,7 +1,6 @@
 import XCTest
 @testable import BudgetTracker
 
-/// Transactions list view model. View models are `@MainActor`, so the test class is too.
 @MainActor
 final class TransactionsViewModelTests: XCTestCase {
     func testSummaryFollowsRepository() throws {
@@ -24,7 +23,6 @@ final class TransactionsViewModelTests: XCTestCase {
         XCTAssertEqual(calls, 1)
     }
 
-    /// Proves the `[weak self]` in the sink: if it captured strongly, the view model would never be freed.
     func testViewModelIsDeallocatedWhileRepositoryLives() {
         let categories = SeedData.categories()
         let repository = InMemoryTransactionRepository(seed: SeedData.transactions(for: categories))

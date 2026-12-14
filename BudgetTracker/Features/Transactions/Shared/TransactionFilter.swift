@@ -1,6 +1,5 @@
 import Foundation
 
-/// The list's segmented control: All / Expenses / Income.
 enum TransactionFilter: Int, CaseIterable {
     case all
     case expenses
@@ -16,8 +15,6 @@ enum TransactionFilter: Int, CaseIterable {
 }
 
 extension Transaction {
-    /// The amount with its meaning applied: income is positive, an expense negative.
-    /// `amount` itself is always stored positive.
     var signedAmount: Decimal {
         type == .income ? amount : -amount
     }

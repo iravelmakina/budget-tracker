@@ -1,10 +1,5 @@
 import Foundation
 
-/// Groups transactions into one section per calendar day, newest day first.
-///
-/// Pure: the result depends only on the input, the calendar (with its time zone) and the injected clock.
-/// The list view model runs it on a background queue; nothing here touches UIKit or shared state
-/// (`DateFormatter` is safe to use from one thread at a time, and each grouper is used by one queue).
 struct TransactionGrouper {
     private let calendar: Calendar
     private let dateProvider: DateProvider
@@ -39,8 +34,6 @@ struct TransactionGrouper {
         }
     }
 
-    // MARK: - Private
-
     private func title(for day: Date, today: Date) -> String {
         if day == today {
             return String(localized: "Today", comment: "Transactions list section title")
@@ -52,7 +45,6 @@ struct TransactionGrouper {
         return (isCurrentYear ? currentYearFormatter : pastYearFormatter).string(from: day)
     }
 
-    /// Newest first; the id breaks ties so equal dates keep a stable order between updates.
     private static func isNewer(_ lhs: Transaction, than rhs: Transaction) -> Bool {
         if lhs.date != rhs.date { return lhs.date > rhs.date }
         return lhs.id.uuidString < rhs.id.uuidString

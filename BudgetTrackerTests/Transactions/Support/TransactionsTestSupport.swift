@@ -1,17 +1,32 @@
+import Combine
 import Foundation
+import XCTest
 @testable import BudgetTracker
 
-/// A clock that always says the same time.
+extension XCTestCase {
+    func waitForValue<P: Publisher>(
+        _ publisher: P,
+        timeout: TimeInterval = 2,
+        where predicate: @escaping (P.Output) -> Bool
+    ) where P.Failure == Never {
+        let matched = expectation(description: "publisher sends a matching value")
+        matched.assertForOverFulfill = false
+        let cancellable = publisher.sink { value in
+            if predicate(value) { matched.fulfill() }
+        }
+        wait(for: [matched], timeout: timeout)
+        cancellable.cancel()
+    }
+}
+
 struct FixedDateProvider: DateProvider {
     var now: Date
 }
 
-/// Exact decimal from text ("1250.50"); a `Double` literal would not be exact.
 func decimal(_ text: String) -> Decimal {
     Decimal(string: text, locale: Locale(identifier: "en_US_POSIX"))!
 }
 
-/// Gregorian calendar in a fixed time zone, so tests don't depend on the machine's settings.
 func calendar(timeZone identifier: String) -> Calendar {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = TimeZone(identifier: identifier)!

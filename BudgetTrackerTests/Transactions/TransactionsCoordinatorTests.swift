@@ -2,7 +2,6 @@ import UIKit
 import XCTest
 @testable import BudgetTracker
 
-/// Transactions coordinator: what it shows first, and where its routes go.
 @MainActor
 final class TransactionsCoordinatorTests: XCTestCase {
     func testStartsWithListAndPushesAddScreen() throws {
