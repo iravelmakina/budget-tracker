@@ -150,7 +150,7 @@ final class AnalyticsServiceTests: XCTestCase {
             currencyCode: "UAH"
         )
 
-        XCTAssertEqual(breakdown.map(\.categoryID), [groceries.id, cafes.id, removedCategoryID])
+        XCTAssertEqual(breakdown.map(\.categoryID), [groceries.id, cafes.id, nil])
         XCTAssertEqual(breakdown.map(\.amount), [600, 300, 100])
         XCTAssertEqual(breakdown.map(\.share), [money("0.6"), money("0.3"), money("0.1")])
         XCTAssertEqual(breakdown[0].category, groceries)
@@ -201,5 +201,20 @@ final class AnalyticsServiceTests: XCTestCase {
         XCTAssertEqual(service.month(januaryThirtyFirst, offsetBy: 1), date(2027, 2, 1, 0))
         XCTAssertEqual(service.month(januaryThirtyFirst, offsetBy: -1), date(2026, 12, 1, 0))
         XCTAssertEqual(service.month(januaryThirtyFirst, offsetBy: -13), date(2025, 12, 1, 0))
+    }
+
+    func testTransactionsWithoutACategoryAndWithADeletedOneShareOneUncategorisedSlice() {
+        let transactions = [
+            expense("500", groceries, date(2026, 12, 2)),
+            Transaction(amount: 200, currencyCode: "UAH", type: .expense, categoryID: nil, date: date(2026, 12, 3)),
+            Transaction(amount: 300, currencyCode: "UAH", type: .expense, categoryID: UUID(), date: date(2026, 12, 4))
+        ]
+
+        let report = service.report(for: date(2026, 12, 14), transactions: transactions, categories: [groceries], currencyCode: "UAH")
+
+        XCTAssertEqual(report.totals.expenses, 1000)
+        XCTAssertEqual(report.categories.map(\.categoryID), [groceries.id, nil])
+        XCTAssertEqual(report.categories.map(\.amount), [500, 500])
+        XCTAssertNil(report.categories[1].category)
     }
 }
