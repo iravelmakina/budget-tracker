@@ -5,7 +5,8 @@ import Foundation
 ///
 /// - `NSLock` guards `items`, so writes from any thread are safe (like `sync.Mutex` in Go).
 /// - `CurrentValueSubject` holds the latest sorted list and replays it to every new subscriber.
-/// - Subscribers always receive values on the main thread (see `publish()`).
+/// - After every write, subscribers receive the new list on the main thread (see `publish()`).
+///   The current value sent on subscribe arrives on the subscribing thread, so subscribe from main.
 final class InMemoryStore<Item: Identifiable> where Item.ID == UUID {
     private var items: [UUID: Item]
     private let lock = NSLock()

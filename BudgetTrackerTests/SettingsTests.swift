@@ -65,7 +65,7 @@ final class SettingsViewModelTests: XCTestCase {
 
         viewModel.clearAllData()
 
-        XCTAssertNotNil(viewModel.errorMessage)
+        XCTAssertEqual(viewModel.errorMessage, "Couldn't clear data: Storage error: disk full")
         // Transactions are deleted first; when that fails, categories must stay.
         XCTAssertEqual(try categories.fetchAll().count, 5)
         viewModel.errorShown()
@@ -166,6 +166,52 @@ final class UserDefaultsSettingsRepositoryTests: XCTestCase {
         repository.setBaseCurrency("USD")
 
         XCTAssertEqual(received, ["UAH", "EUR", "USD"])
+    }
+
+    /// A background write queues its update for main; a newer choice made on main must still win.
+    func testNewerChoiceIsNotOverwrittenByAQueuedBackgroundUpdate() {
+        let repository = UserDefaultsSettingsRepository(defaults: defaults)
+        var received: [String] = []
+        repository.baseCurrencyChanges.sink { received.append($0) }.store(in: &cancellables)
+
+        // A real background thread (plain `sync` could run on main); main waits, so EUR's send stays queued.
+        let group = DispatchGroup()
+        group.enter()
+        DispatchQueue.global().async {
+            repository.setBaseCurrency("EUR")
+            group.leave()
+        }
+        group.wait()
+        repository.setBaseCurrency("USD") // sent immediately on main
+        let drained = expectation(description: "queued main-thread work ran")
+        DispatchQueue.main.async { drained.fulfill() }
+        wait(for: [drained], timeout: 2)
+
+        XCTAssertEqual(received.last, "USD")
+        XCTAssertEqual(repository.baseCurrencyCode, "USD")
+    }
+
+    func testInMemoryRepositoryAlsoDeliversOnMain() {
+        let repository = InMemorySettingsRepository()
+        let delivered = expectation(description: "delivered on main")
+        repository.baseCurrencyChanges
+            .dropFirst()
+            .sink { code in
+                XCTAssertTrue(Thread.isMainThread)
+                XCTAssertEqual(code, "GBP")
+                delivered.fulfill()
+            }
+            .store(in: &cancellables)
+
+        DispatchQueue.global().async { repository.setBaseCurrency("GBP") }
+
+        wait(for: [delivered], timeout: 2)
+    }
+
+    func testRepositoryErrorsHaveReadableMessages() {
+        XCTAssertEqual(RepositoryError.notFound(UUID()).localizedDescription, "This item no longer exists.")
+        XCTAssertEqual(RepositoryError.duplicateID(UUID()).localizedDescription, "This item already exists.")
+        XCTAssertEqual(RepositoryError.storageFailure("disk full").localizedDescription, "Storage error: disk full")
     }
 
     func testChangeFromBackgroundThreadIsDeliveredOnMain() {

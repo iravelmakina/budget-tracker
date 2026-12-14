@@ -10,7 +10,7 @@ final class SettingsViewController: UIViewController {
     }
 
     private let sections: [(title: String?, footer: String?, rows: [Row])] = [
-        ("General", "Used as the default currency for new transactions and for totals.", [.baseCurrency]),
+        ("General", "Your preferred currency, saved on this device.", [.baseCurrency]),
         ("Data", "Deletes every transaction and category on this device.", [.storedData, .clearData])
     ]
 
@@ -95,36 +95,50 @@ extension SettingsViewController: UITableViewDataSource {
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "cell", for: indexPath)
         var content = UIListContentConfiguration.valueCell()
-        cell.accessoryType = .none
-        cell.selectionStyle = .default
-        cell.accessibilityValue = nil
 
+        // Cells are reused between rows, so every case sets every property it uses (nothing carries over).
+        // VoiceOver reads `accessibilityLabel`, then `accessibilityValue`, once each: "Base currency, UAH".
         switch sections[indexPath.section].rows[indexPath.row] {
         case .baseCurrency:
             content.text = "Base currency"
             content.secondaryText = viewModel.baseCurrencyCode
             cell.accessoryType = .disclosureIndicator
+            cell.selectionStyle = .default
             cell.accessibilityIdentifier = "settings.baseCurrency"
-            cell.accessibilityValue = viewModel.baseCurrencyCode
+            cell.accessibilityTraits = .button
         case .storedData:
             content.text = "Stored"
             content.secondaryText = viewModel.storedDataText
+            cell.accessoryType = .none
             cell.selectionStyle = .none
             cell.accessibilityIdentifier = "settings.storedData"
-            cell.accessibilityValue = viewModel.storedDataText
+            cell.accessibilityTraits = .none // plain row; a .staticText trait would also hide it from UI tests as a cell
         case .clearData:
             content = UIListContentConfiguration.cell()
             content.text = "Clear all data"
             content.textProperties.color = viewModel.canClearData ? .systemRed : .secondaryLabel
+            cell.accessoryType = .none
+            cell.selectionStyle = viewModel.canClearData ? .default : .none
             cell.accessibilityIdentifier = "settings.clearData"
             cell.accessibilityTraits = viewModel.canClearData ? .button : [.button, .notEnabled]
         }
         cell.contentConfiguration = content
+        cell.accessibilityLabel = content.text
+        cell.accessibilityValue = content.secondaryText
         return cell
     }
 }
 
 extension SettingsViewController: UITableViewDelegate {
+    /// Only rows that do something highlight when touched.
+    func tableView(_ tableView: UITableView, shouldHighlightRowAt indexPath: IndexPath) -> Bool {
+        switch sections[indexPath.section].rows[indexPath.row] {
+        case .baseCurrency: return true
+        case .storedData: return false
+        case .clearData: return viewModel.canClearData
+        }
+    }
+
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
         switch sections[indexPath.section].rows[indexPath.row] {

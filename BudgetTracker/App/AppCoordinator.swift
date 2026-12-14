@@ -29,7 +29,8 @@ enum AppTab: Int, CaseIterable {
 }
 
 /// Owns navigation: builds the tab bar and decides which screen is shown next.
-/// View controllers never push or present other screens themselves; they tell their view model,
+/// View controllers never push or present other screens themselves (a confirmation alert about the
+/// current screen is the screen's own business); they tell their view model,
 /// the view model calls a closure, and the coordinator reacts here.
 @MainActor
 final class AppCoordinator {

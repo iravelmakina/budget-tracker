@@ -19,20 +19,47 @@ final class AppCoordinatorTests: XCTestCase {
         XCTAssertTrue(navigationControllers[3].topViewController is SettingsViewController)
     }
 
-    func testScreensAreDeallocatedWhenTheWindowIsTornDown() {
+    /// Fails if any capture that should be weak is strong:
+    /// - `[weak self]` in the coordinator's route closures → the view models keep the coordinator alive;
+    /// - `[weak navigationController]` → navigation controller ↔ its own root's view model cycle;
+    /// - `[weak self]` in a view controller's Combine sink → that view controller never deallocates.
+    func testCoordinatorAndEveryScreenAreDeallocated() {
+        weak var weakCoordinator: AppCoordinator?
         weak var weakTabBarController: UITabBarController?
+        var weakScreens: [WeakBox] = []
 
         autoreleasepool {
             let window = UIWindow(frame: UIScreen.main.bounds)
             let coordinator = AppCoordinator(window: window, screenFactory: ScreenFactory(container: .makeDefault()))
             coordinator.start()
-            weakTabBarController = window.rootViewController as? UITabBarController
+            weakCoordinator = coordinator
+
+            let tabBarController = window.rootViewController as? UITabBarController
+            weakTabBarController = tabBarController
+            for case let navigationController as UINavigationController in tabBarController?.viewControllers ?? [] {
+                let root = navigationController.viewControllers.first
+                root?.loadViewIfNeeded() // runs bind(), which creates the view controller's sinks
+                weakScreens.append(WeakBox(navigationController))
+                weakScreens.append(WeakBox(root))
+            }
+            // Take the screens off screen, as when the scene goes away.
             window.isHidden = true
             window.rootViewController = nil
         }
-        // UIKit releases some view-controller references on the next run-loop pass, so let it run once.
-        RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        // Nothing else holds the coordinator, so only a strong capture in a route closure could keep it alive.
+        XCTAssertNil(weakCoordinator, "a route closure holds the coordinator strongly")
 
-        XCTAssertNil(weakTabBarController)
+        // UIKit releases view controllers a moment after they leave the window, so wait (up to 2 s) for that.
+        let released = NSPredicate { _, _ in weakTabBarController == nil && weakScreens.allSatisfy { $0.object == nil } }
+        _ = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: released, object: nil)], timeout: 2)
+
+        let stillAlive = ([weakTabBarController] + weakScreens.map(\.object)).compactMap { $0 }.map { String(describing: type(of: $0)) }
+        XCTAssertEqual(stillAlive, [], "not deallocated: \(stillAlive)")
     }
+}
+
+/// Holds an object weakly, so a test can keep a list of things that must deallocate.
+private final class WeakBox {
+    weak var object: AnyObject?
+    init(_ object: AnyObject?) { self.object = object }
 }

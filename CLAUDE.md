@@ -7,7 +7,7 @@ Details of the task, rubric, team split and what the teacher expects: `.context/
 ## Non-negotiables (from the task and rubric)
 - **UIKit** screens, built in code. No SwiftUI, no Swift Charts.
 - **MVVM + Coordinator.** View controllers don't navigate and don't talk to persistence; view models don't import UIKit.
-- **Layers, dependencies only downwards:** `App` (composition root: DI container, coordinators, wiring) → `Features/*` → `Data` (Core Data, networking, repositories) → `Core` (models, repository protocols, utilities) and `DesignSystem`. Features depend on **protocols in `Core`**, never on Core Data or URLSession types.
+- **Layers, dependencies only downwards:** `App` (composition root: DI container, coordinators, wiring) knows everything; `Features/*` see only `Core` (models, repository protocols, utilities) and `DesignSystem`; `Data` (Core Data, settings, repositories) implements `Core` and is known only to `App`. Features never touch Core Data or URLSession types.
 - UI updates only on the main thread; heavy work off it. `[weak self]` in escaping closures and Combine sinks; delegates `weak`; coordinators must not retain child controllers in cycles. Show deallocation in tests where it matters.
 - Tests for core logic plus UI tests for key flows; target **≥ 50% coverage**, reported by CI.
 - Money is `Decimal`, never `Double`.

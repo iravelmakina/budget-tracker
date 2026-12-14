@@ -194,18 +194,58 @@ final class CoreDataRepositoryTests: XCTestCase {
         XCTAssertEqual(try CoreDataCategoryRepository(stack: secondLaunch).fetchAll(), [category])
     }
 
-    /// The repository holds its subject; a subscriber that captured `[weak self]` must not keep the repository alive.
-    func testRepositoryIsReleasedWhileAStoreSubscriptionExists() throws {
-        weak var weakRepository: CoreDataTransactionRepository?
-        var subscription: AnyCancellable?
+    /// Two threads adding the same id at once: exactly one wins, every other attempt gets `.duplicateID`.
+    /// Without the store's write lock, both "does this id exist?" checks could pass and the record would be saved twice.
+    func testConcurrentAddsOfTheSameIDStoreItOnce() throws {
+        let repository = transactions!
+        let transaction = makeTransaction()
+        let attempts = 20
+        let counterLock = NSLock()
+        var succeeded = 0
+        var duplicates = 0
 
-        autoreleasepool {
-            let repository = CoreDataTransactionRepository(stack: stack)
-            weakRepository = repository
-            subscription = repository.changes.sink { _ in }
+        DispatchQueue.concurrentPerform(iterations: attempts) { _ in
+            do {
+                try repository.add(transaction)
+                counterLock.withLock { succeeded += 1 }
+            } catch RepositoryError.duplicateID {
+                counterLock.withLock { duplicates += 1 }
+            } catch {
+                XCTFail("unexpected error: \(error)")
+            }
         }
 
-        XCTAssertNil(weakRepository)
-        subscription?.cancel()
+        XCTAssertEqual(succeeded, 1)
+        XCTAssertEqual(duplicates, attempts - 1)
+        XCTAssertEqual(try transactions.fetchAll().map(\.id), [transaction.id])
+    }
+
+    /// A background write leaves a "send on main" block queued. That block captures the store weakly,
+    /// so releasing the store right away must free it. With a strong `self` capture this test fails.
+    func testStoreIsReleasedWhileItsMainThreadUpdateIsStillQueued() {
+        weak var weakStore: CoreDataStore<Transaction>?
+        let item = makeTransaction()
+
+        autoreleasepool {
+            let store = CoreDataStore<Transaction>(
+                stack: stack,
+                entityName: CoreDataModel.Entity.transaction,
+                sortDescriptors: [],
+                makeItem: { Transaction(record: $0) },
+                writeItem: { transaction, record in transaction.write(to: record) }
+            )
+            weakStore = store
+            // Write on a real background thread while main waits (main is blocked, so the queued
+            // "send on main" block can't run yet). Plain `sync` could run the block on main itself.
+            let group = DispatchGroup()
+            group.enter()
+            DispatchQueue.global().async {
+                do { try store.insert(item) } catch { XCTFail("insert failed: \(error)") }
+                group.leave()
+            }
+            group.wait()
+        }
+
+        XCTAssertNil(weakStore, "the queued main-thread update keeps the store alive")
     }
 }

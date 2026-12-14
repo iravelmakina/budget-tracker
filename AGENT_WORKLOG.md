@@ -44,7 +44,7 @@ Test Suite 'BudgetTrackerUITests.xctest' passed ... Executed 2 tests, with 0 fai
 ```
 Coverage: `xcrun xccov view --report --only-targets` → `BudgetTracker.app 21 files 95.29% (546/573)`. No compiler warnings in project sources.
 
-**Not verified yet.** CI (Phase 2). How the app looks in the simulator beyond what the UI tests assert.
+**Not verified yet.** CI (Phase 2). How the app looks in the simulator beyond what the UI tests assert. *(Later: CI added in PR #1 and green on every merge since; see the CI entry and "Review fixes".)*
 
 ## 2026-12-14: move into the repo folder and re-verify (Iryna, Claude Code / Claude Opus 5.5)
 
@@ -78,7 +78,7 @@ BudgetTracker.app   21   95.29% (546/573)
 **Checked.**
 - `git log --format='%an <%ae> | %cn <%ce>'` → `9 Iryna Velmakina <ivelmakina@kse.org.ua> | Iryna Velmakina <ivelmakina@kse.org.ua>`
 - `git diff --stat <old head> HEAD` → empty, so the files are unchanged and only the commit metadata differs.
-- `git grep -il headway HEAD` → no matches.
+- A search of all tracked files for the old email's domain → no matches. *(Reworded on 2026-12-14: this line first quoted the search term, which put the employer's name in the repo; see the "Review fixes" entry.)*
 
 All commit hashes changed. Anyone who cloned before this must clone again.
 
@@ -113,11 +113,11 @@ Run against a missing result bundle, the gate exits 1 as it should. Pass/fail on
 
 **Done.**
 - Ran the README command locally on `infra/artifacts` (same code as `main` at `d9ffa6f`), after `xcrun simctl bootstatus "iPhone 17" -b`. Result: `** TEST SUCCEEDED **`, 26 unit + 2 UI tests, 0 failures.
-- `artifacts/xcodebuild-test.txt`: the Test Suite / Test Case / summary lines from that run (57 test-case lines).
+- `artifacts/xcodebuild-test.txt`: the Test Suite / Test Case / summary lines from that run (56 test-case lines; first written as 57, corrected in the "Review fixes" entry).
 - `artifacts/coverage.txt`: `xccov` target and per-file reports from that run, 95.29% (546/573).
 - `artifacts/README.md`: what each file is, plus links to the two successful CI runs.
 
-**Checked.** A first scan found one local DerivedData path in `coverage.txt`. I replaced it with `BudgetTracker.app:`. A second scan with `grep -nE "/Users/|temp|headway|sesskey|@|DerivedData" artifacts/*.txt` found nothing.
+**Checked.** A first scan found one local DerivedData path in `coverage.txt`. I replaced it with `BudgetTracker.app:`. A second scan for local paths, the old email domain, Moodle session keys, `@` and `DerivedData` in `artifacts/*.txt` found nothing. *(Reworded later: the logged command named the employer.)*
 
 ## 2026-12-14: Phase 1, Core Data (Iryna, Claude Code / Claude Opus 5.5)
 
@@ -153,7 +153,7 @@ launch 2: transactions=10 categories=5
 ```
 The data persists, and the demo data isn't seeded twice.
 
-**Not done.** Not pushed; waiting for review. CI on this branch has not run yet.
+**Not done.** Not pushed; waiting for review. CI on this branch has not run yet. *(Later: pushed as PR #3 and merged; CI on `main` at `c62409c` passed, 40 + 2 tests, 94.92%.)*
 
 ## 2026-12-14: Phase 3, Settings (Iryna, Claude Code / Claude Opus 5.5)
 
@@ -178,4 +178,65 @@ New Settings files: view models 96–100%, view controllers 86–90%, repositori
 **Checked by hand on the simulator:** launched the built app and opened Settings. The screenshot is `artifacts/phase3-settings-screen.png`: base currency UAH with a disclosure arrow, "Stored: 10 transactions, 5 categories", and a red "Clear all data" row with a footer.
 Artifacts `phase3-xcodebuild-test.txt` and `phase3-coverage.txt` were scanned for private data: clean.
 
-**Not done.** Not pushed; waiting for review. The currency rates API was not built.
+**Not done.** Not pushed; waiting for review. The currency rates API was not built. *(Later: pushed as PR #4 and merged after its required check passed; CI on `main` at `983c481` passed.)*
+
+## 2026-12-14: independent review and fixes (Iryna, Claude Code / Claude Opus 5.5)
+
+**Task.** Iryna asked for several independent reviewers that use only course resources, to find gaps, errors and weak decisions across the repo. Then: fix the verified findings in the infrastructure owner's scope, on branch `infra/review-fixes`.
+
+**Review.**
+- Five read-only reviewer agents ran in parallel, with no shell, no network and no edit tools. Each attacked one claim: course compliance, architecture, memory and concurrency, tests, and UI/HIG plus docs accuracy.
+- Each could use only this repo and the course materials (syllabus, final-project task, slides, lecture transcripts), and had to cite a course source for every expectation.
+- I checked every finding against the code before acting on it. Rejected or corrected:
+  - "CI never produced the coverage": the reviewer read stale lines in this log. CI on `main` shows 94.92% for `c62409c`.
+  - The seed colours: true, but they belong to the design-system owner.
+  - The "1 transactions" grammar: it's in placeholders that their owners will replace.
+
+**Fixed (verified findings).**
+- **Core Data write race.** `CoreDataStore.insert` checked for the id and then inserted it, in separate contexts, with no lock. Writes are now serialized by `writeLock`, the same model as `InMemoryStore`. New test: 20 threads add the same transaction, giving exactly 1 stored row and 19 `duplicateID` errors.
+- **Settings delivery.** `UserDefaultsSettingsRepository` could deliver an older currency after a newer one. `InMemorySettingsRepository` sent on the caller's thread. Both now send on main and read the value at send time. New tests cover the ordering and main-thread delivery.
+- **`RepositoryError` is now `LocalizedError`**, so users see readable messages ("Storage error: disk full").
+- **Settings screen.**
+  - The footer no longer promises a currency feature that doesn't exist.
+  - Every row sets its accessibility traits, label and value, so nothing carries over when cells are reused, and VoiceOver reads each value once.
+  - Rows that do nothing don't highlight, including "Clear" when there is nothing to clear.
+- **Deallocation tests that could not fail, rewritten.**
+  - The coordinator test now checks that the coordinator, the tab bar, all four navigation controllers and all four root screens (with their views loaded) are freed.
+  - The Core Data test now checks that the store is freed while a "send on main" update is still queued.
+- **Other tests.**
+  - The Decimal seed test now uses 830.20, which a `Double` can't hold exactly.
+  - The "clear empties every screen" UI test now checks all three data tabs.
+  - New UI test: the disabled Clear row opens no alert.
+- **Comments and docs.**
+  - Comments no longer overstate main-thread delivery: the value sent on subscribe arrives on the subscribing thread.
+  - README (contract, layering, storage, Xcode versions, "no singletons" wording), CLAUDE.md (layering) and PLAN (merged phases) are corrected.
+  - This log: the employer's name is removed from two earlier lines; "57" is corrected to 56; the stale "not pushed / not run" lines are annotated with what happened later. The name is still in the history of commits `31fe8f8` and `f3953c1`. Rewriting `main` would need a force push, which the `protect-main` ruleset blocks by design, so the history is left as is.
+- **Course materials (local `.context/`, not committed).** I had put a team-written section inside `slides_2_2_deadlocks.md`. It now lives in `team_notes.md`, labelled as not course material.
+
+**Proving the new tests can fail.** Each target was broken on purpose and the test run, then the file was restored:
+- Strong `navigationController` in the Transactions route: `not deallocated: ["UINavigationController", "TransactionsViewController"]`.
+- Strong `self` in the Settings route: `a route closure holds the coordinator strongly`.
+- Strong `self` in `TransactionsViewController`'s sink: `not deallocated: ["TransactionsViewController"]`.
+- Write lock removed (a new lock per write): the same-id test failed 3 runs out of 3, with **12** copies of one transaction saved instead of 1.
+- Strong `self` in the store's queued main-thread send: `the queued main-thread update keeps the store alive`.
+
+**Mistakes on the way, fixed before the final run.**
+- My first version of the coordinator test kept the window alive outside the autorelease pool, so UIKit kept every view controller and the test failed for the wrong reason.
+- I gave the "Stored" row the `.staticText` trait, which made XCUITest stop seeing it as a cell (3 UI tests failed).
+- I first wrote the ordering tests with `DispatchQueue.global().sync`, which may run the block on main and so test nothing. They now use a real background thread.
+
+**Run** (README command, after `simctl bootstatus -b`):
+```
+Executed 55 tests, with 0 failures (0 unexpected)
+Executed 6 tests, with 0 failures (0 unexpected)
+** TEST SUCCEEDED **
+0  BudgetTracker.app 32             94.75% (1156/1220)
+```
+Saved as `artifacts/review-fixes-xcodebuild-test.txt` and `artifacts/review-fixes-coverage.txt`; the private-data scan found nothing.
+
+**Not done, for the team.**
+- The work-distribution report (required by the task).
+- Teammates' own AI-use entries in this log.
+- Feature owners must update the placeholder-based tests in the same PR that replaces each placeholder.
+- Whether to split `AppCoordinator` into per-feature coordinators (suggested in the 23 Nov lecture; one coordinator plus a factory was shown on 25 Nov).
+- VoiceOver output was not checked with Accessibility Inspector.
