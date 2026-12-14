@@ -202,4 +202,58 @@ final class AnalyticsServiceTests: XCTestCase {
         XCTAssertEqual(service.month(januaryThirtyFirst, offsetBy: -1), date(2026, 12, 1, 0))
         XCTAssertEqual(service.month(januaryThirtyFirst, offsetBy: -13), date(2025, 12, 1, 0))
     }
+
+    func testOtherCurrenciesAreConvertedWithExchangeRates() {
+        let rates = ExchangeRates(date: date(2026, 12, 15), uahPerUnit: ["EUR": money("48.785"), "USD": money("45.3354")])
+        let transactions = [
+            expense("100", groceries, date(2026, 12, 2)),
+            expense("20", groceries, date(2026, 12, 3), currency: "EUR"),
+            income("500", date(2026, 12, 4), currency: "USD"),
+            expense("7", cafes, date(2026, 12, 5), currency: "PLN"),
+            expense("10", cafes, date(2026, 11, 3), currency: "EUR")
+        ]
+
+        let report = service.report(
+            for: date(2026, 12, 14),
+            transactions: transactions,
+            categories: [groceries, cafes],
+            currencyCode: "UAH",
+            rates: rates
+        )
+
+        XCTAssertEqual(report.totals.expenses, money("1075.70"))
+        XCTAssertEqual(report.totals.income, money("22667.70"))
+        XCTAssertEqual(report.totals.transactionCount, 3)
+        XCTAssertEqual(report.previousTotals.expenses, money("487.85"))
+        XCTAssertEqual(report.convertedTransactionCount, 2)
+        XCTAssertEqual(report.skippedTransactionCount, 1)
+        XCTAssertEqual(report.ratesDate, rates.date)
+        XCTAssertEqual(report.categories.map(\.amount), [money("1075.70")])
+        XCTAssertEqual(report.trend.last?.income, money("22667.70"))
+    }
+
+    func testConversionWorksFromAnyBaseCurrencyAndRoundsToCents() {
+        let rates = ExchangeRates(date: date(2026, 12, 15), uahPerUnit: ["EUR": money("48.785")])
+        let hryvnias = expense("100", groceries, date(2026, 12, 2))
+
+        XCTAssertEqual(service.amount(of: hryvnias, in: "EUR", rates: rates), money("2.05"))
+        XCTAssertEqual(service.amount(of: hryvnias, in: "UAH", rates: nil), 100)
+        XCTAssertNil(service.amount(of: hryvnias, in: "EUR", rates: nil))
+        XCTAssertNil(service.amount(of: hryvnias, in: "GBP", rates: rates))
+    }
+
+    func testRatesDateIsOnlyReportedWhenSomethingWasConverted() {
+        let rates = ExchangeRates(date: date(2026, 12, 15), uahPerUnit: ["EUR": 48])
+
+        let report = service.report(
+            for: date(2026, 12, 14),
+            transactions: [expense("100", groceries, date(2026, 12, 2))],
+            categories: [groceries],
+            currencyCode: "UAH",
+            rates: rates
+        )
+
+        XCTAssertNil(report.ratesDate)
+        XCTAssertEqual(report.convertedTransactionCount, 0)
+    }
 }

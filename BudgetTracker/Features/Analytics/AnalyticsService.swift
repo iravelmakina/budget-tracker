@@ -34,6 +34,8 @@ struct AnalyticsReport: Equatable {
     let categories: [CategorySpending]
     let trend: [MonthTotals]
     let skippedTransactionCount: Int
+    let convertedTransactionCount: Int
+    let ratesDate: Date?
 }
 
 struct AnalyticsService {
@@ -58,17 +60,33 @@ struct AnalyticsService {
         return date >= interval.start && date < interval.end
     }
 
-    func totals(for month: Date, in transactions: [Transaction], currencyCode: String) -> MonthTotals {
+    func amount(of transaction: Transaction, in currencyCode: String, rates: ExchangeRates?) -> Decimal? {
+        if transaction.currencyCode == currencyCode { return transaction.amount }
+        guard let converted = rates?.convert(transaction.amount, from: transaction.currencyCode, to: currencyCode) else {
+            return nil
+        }
+        var exact = converted
+        var rounded = Decimal()
+        NSDecimalRound(&rounded, &exact, 2, .plain)
+        return rounded
+    }
+
+    func totals(
+        for month: Date,
+        in transactions: [Transaction],
+        currencyCode: String,
+        rates: ExchangeRates? = nil
+    ) -> MonthTotals {
         let start = startOfMonth(month)
         var income: Decimal = 0
         var expenses: Decimal = 0
         var count = 0
-        for transaction in transactions
-        where transaction.currencyCode == currencyCode && contains(transaction.date, inMonth: start) {
+        for transaction in transactions where contains(transaction.date, inMonth: start) {
+            guard let value = amount(of: transaction, in: currencyCode, rates: rates) else { continue }
             count += 1
             switch transaction.type {
-            case .income: income += transaction.amount
-            case .expense: expenses += transaction.amount
+            case .income: income += value
+            case .expense: expenses += value
             }
         }
         return MonthTotals(month: start, income: income, expenses: expenses, transactionCount: count)
@@ -78,14 +96,14 @@ struct AnalyticsService {
         for month: Date,
         in transactions: [Transaction],
         categories: [Category],
-        currencyCode: String
+        currencyCode: String,
+        rates: ExchangeRates? = nil
     ) -> [CategorySpending] {
         var amounts: [UUID: Decimal] = [:]
         for transaction in transactions
-        where transaction.type == .expense
-            && transaction.currencyCode == currencyCode
-            && contains(transaction.date, inMonth: month) {
-            amounts[transaction.categoryID, default: 0] += transaction.amount
+        where transaction.type == .expense && contains(transaction.date, inMonth: month) {
+            guard let value = amount(of: transaction, in: currencyCode, rates: rates) else { continue }
+            amounts[transaction.categoryID, default: 0] += value
         }
         let total = amounts.values.reduce(0, +)
         guard total > 0 else { return [] }
@@ -117,7 +135,13 @@ struct AnalyticsService {
         return (current - previous) / previous * 100
     }
 
-    func trend(endingAt month: Date, months count: Int, in transactions: [Transaction], currencyCode: String) -> [MonthTotals] {
+    func trend(
+        endingAt month: Date,
+        months count: Int,
+        in transactions: [Transaction],
+        currencyCode: String,
+        rates: ExchangeRates? = nil
+    ) -> [MonthTotals] {
         guard count > 0 else { return [] }
         let months = (0..<count).reversed().map { self.month(month, offsetBy: -$0) }
         let firstMonth = months[0]
@@ -130,14 +154,13 @@ struct AnalyticsService {
         var expenses: [Date: Decimal] = [:]
         var counts: [Date: Int] = [:]
         for transaction in transactions
-        where transaction.currencyCode == currencyCode
-            && transaction.date >= firstMonth
-            && transaction.date < endInterval.end {
+        where transaction.date >= firstMonth && transaction.date < endInterval.end {
+            guard let value = amount(of: transaction, in: currencyCode, rates: rates) else { continue }
             let key = startOfMonth(transaction.date)
             counts[key, default: 0] += 1
             switch transaction.type {
-            case .income: income[key, default: 0] += transaction.amount
-            case .expense: expenses[key, default: 0] += transaction.amount
+            case .income: income[key, default: 0] += value
+            case .expense: expenses[key, default: 0] += value
             }
         }
         return months.map {
@@ -150,24 +173,34 @@ struct AnalyticsService {
         transactions: [Transaction],
         categories: [Category],
         currencyCode: String,
+        rates: ExchangeRates? = nil,
         trendLength: Int = 6
     ) -> AnalyticsReport {
         let start = startOfMonth(month)
         let previousMonth = self.month(start, offsetBy: -1)
-        let current = totals(for: start, in: transactions, currencyCode: currencyCode)
-        let previous = totals(for: previousMonth, in: transactions, currencyCode: currencyCode)
-        let skipped = transactions.filter {
+        let current = totals(for: start, in: transactions, currencyCode: currencyCode, rates: rates)
+        let previous = totals(for: previousMonth, in: transactions, currencyCode: currencyCode, rates: rates)
+        let foreign = transactions.filter {
             $0.currencyCode != currencyCode && contains($0.date, inMonth: start)
-        }.count
+        }
+        let converted = foreign.filter { amount(of: $0, in: currencyCode, rates: rates) != nil }.count
 
         return AnalyticsReport(
             month: start,
             totals: current,
             previousTotals: previous,
             comparison: comparison(current: current, previous: previous),
-            categories: categoryBreakdown(for: start, in: transactions, categories: categories, currencyCode: currencyCode),
-            trend: trend(endingAt: start, months: trendLength, in: transactions, currencyCode: currencyCode),
-            skippedTransactionCount: skipped
+            categories: categoryBreakdown(
+                for: start,
+                in: transactions,
+                categories: categories,
+                currencyCode: currencyCode,
+                rates: rates
+            ),
+            trend: trend(endingAt: start, months: trendLength, in: transactions, currencyCode: currencyCode, rates: rates),
+            skippedTransactionCount: foreign.count - converted,
+            convertedTransactionCount: converted,
+            ratesDate: converted > 0 ? rates?.date : nil
         )
     }
 }

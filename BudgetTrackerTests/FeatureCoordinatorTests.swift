@@ -14,7 +14,8 @@ final class FeatureCoordinatorTests: XCTestCase {
             navigationController: UINavigationController(),
             transactionRepository: InMemoryTransactionRepository(),
             categoryRepository: InMemoryCategoryRepository(),
-            settingsRepository: InMemorySettingsRepository()
+            settingsRepository: InMemorySettingsRepository(),
+            exchangeRateService: FixedExchangeRateService()
         )
 
         categories.start()

@@ -31,6 +31,7 @@ final class AnalyticsViewController: UIViewController {
         subtitle: "Income and expenses, last 6 months"
     )
     private let skippedLabel = AnalyticsTheme.label(.footnote, color: AnalyticsTheme.secondaryText)
+    private let convertedLabel = AnalyticsTheme.label(.footnote, color: AnalyticsTheme.secondaryText)
 
     init(viewModel: AnalyticsDashboardViewModel) {
         self.viewModel = viewModel
@@ -81,8 +82,11 @@ final class AnalyticsViewController: UIViewController {
         contentStack.addArrangedSubview(trendsButton)
 
         skippedLabel.accessibilityIdentifier = "analytics.skipped"
-        skippedLabel.isHidden = true
-        contentStack.addArrangedSubview(indented(skippedLabel))
+        convertedLabel.accessibilityIdentifier = "analytics.converted"
+        let notes = UIStackView(arrangedSubviews: [convertedLabel, skippedLabel])
+        notes.axis = .vertical
+        notes.spacing = 4
+        contentStack.addArrangedSubview(indented(notes))
 
         updateTotalsAxis()
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (controller: AnalyticsViewController, _: UITraitCollection) in
@@ -221,7 +225,8 @@ final class AnalyticsViewController: UIViewController {
 
         skippedLabel.text = content.skippedText
         skippedLabel.isHidden = content.skippedText == nil
-        skippedLabel.superview?.isHidden = content.skippedText == nil
+        convertedLabel.text = content.convertedText
+        convertedLabel.isHidden = content.convertedText == nil
 
         if contentStack.alpha == 0 {
             UIView.animate(withDuration: 0.25) { self.contentStack.alpha = 1 }

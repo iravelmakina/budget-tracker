@@ -140,8 +140,8 @@ final class AnalyticsContentBuilderTests: XCTestCase {
             expense(5, groceries.id, date(2026, 12, 2), currency: "EUR"),
             expense(6, groceries.id, date(2026, 12, 3), currency: "USD")
         ])
-        XCTAssertEqual(one.skippedText, "1 record in another currency is not counted.")
-        XCTAssertEqual(two.skippedText, "2 records in other currencies are not counted.")
+        XCTAssertEqual(one.skippedText, "1 record in another currency is not counted: no exchange rate for it.")
+        XCTAssertEqual(two.skippedText, "2 records in other currencies are not counted: no exchange rate for them.")
         XCTAssertEqual(one.emptyText, "No records in December")
     }
 
@@ -176,5 +176,33 @@ final class AnalyticsContentBuilderTests: XCTestCase {
         XCTAssertEqual(content.trendTitle, "Sep 2026 – Feb 2027")
         XCTAssertEqual(content.trendScaleText, "0")
         XCTAssertTrue(content.trendBars.allSatisfy { $0.incomeFraction == 0 && $0.expensesFraction == 0 })
+    }
+
+    func testConvertedTextNamesTheRatesDay() {
+        let groceries = category("Groceries")
+        let rates = ExchangeRates(date: date(2026, 12, 15), uahPerUnit: ["EUR": 48, "USD": 45])
+        let transactions = [
+            expense(10, groceries.id, date(2026, 12, 2), currency: "EUR"),
+            expense(10, groceries.id, date(2026, 12, 3), currency: "USD"),
+            expense(10, groceries.id, date(2026, 12, 4), currency: "PLN")
+        ]
+
+        let one = builder.content(
+            for: service.report(for: date(2026, 12, 14), transactions: Array(transactions.prefix(1)), categories: [groceries], currencyCode: "UAH", rates: rates),
+            currencyCode: "UAH",
+            currentMonth: service.startOfMonth(date(2026, 12, 14))
+        )
+        let mixed = builder.content(
+            for: service.report(for: date(2026, 12, 14), transactions: transactions, categories: [groceries], currencyCode: "UAH", rates: rates),
+            currencyCode: "UAH",
+            currentMonth: service.startOfMonth(date(2026, 12, 14))
+        )
+
+        XCTAssertEqual(one.convertedText, "1 record in another currency is converted at the NBU rate for Dec 15, 2026.")
+        XCTAssertNil(one.skippedText)
+        XCTAssertEqual(mixed.convertedText, "2 records in other currencies are converted at NBU rates for Dec 15, 2026.")
+        XCTAssertEqual(mixed.skippedText, "1 record in another currency is not counted: no exchange rate for it.")
+        XCTAssertEqual(plain(mixed.expensesText), "UAH 930.00")
+        XCTAssertNil(content([]).convertedText)
     }
 }

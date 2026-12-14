@@ -16,6 +16,7 @@ final class AnalyticsDashboardViewModel {
         transactionRepository: TransactionRepository,
         categoryRepository: CategoryRepository,
         settingsRepository: SettingsRepository,
+        exchangeRateService: ExchangeRateService? = nil,
         aggregationQueue: DispatchQueue = DispatchQueue(label: "budgettracker.analytics.aggregation", qos: .userInitiated),
         now: @escaping () -> Date = Date.init,
         calendar: Calendar = .current,
@@ -34,6 +35,7 @@ final class AnalyticsDashboardViewModel {
             transactions: transactionRepository.changes,
             categories: categoryRepository.changes,
             currencyCodes: settingsRepository.baseCurrencyChanges,
+            rates: Self.rates(from: exchangeRateService),
             requests: requests,
             service: service,
             builder: AnalyticsContentBuilder(calendar: calendar, locale: locale),
@@ -73,23 +75,41 @@ final class AnalyticsDashboardViewModel {
         transactions: AnyPublisher<[Transaction], Never>,
         categories: AnyPublisher<[Category], Never>,
         currencyCodes: AnyPublisher<String, Never>,
+        rates: AnyPublisher<ExchangeRates?, Never>,
         requests: AnyPublisher<AnalyticsRequest, Never>,
         service: AnalyticsService,
         builder: AnalyticsContentBuilder,
         queue: DispatchQueue
     ) -> AnyPublisher<AnalyticsContent, Never> {
-        Publishers.CombineLatest4(transactions, categories, currencyCodes, requests)
+        Publishers.CombineLatest(
+            Publishers.CombineLatest3(transactions, categories, currencyCodes),
+            Publishers.CombineLatest(rates, requests)
+        )
             .receive(on: queue)
-            .map { transactions, categories, currencyCode, request in
+            .map { data, context in
+                let (transactions, categories, currencyCode) = data
+                let (rates, request) = context
                 let report = service.report(
                     for: request.month,
                     transactions: transactions,
                     categories: categories,
-                    currencyCode: currencyCode
+                    currencyCode: currencyCode,
+                    rates: rates
                 )
                 return builder.content(for: report, currencyCode: currencyCode, currentMonth: request.currentMonth)
             }
             .removeDuplicates()
+            .eraseToAnyPublisher()
+    }
+
+    nonisolated private static func rates(from service: ExchangeRateService?) -> AnyPublisher<ExchangeRates?, Never> {
+        guard let service else {
+            return Just(nil).eraseToAnyPublisher()
+        }
+        return service.latestRates()
+            .map { Optional($0) }
+            .replaceError(with: nil)
+            .prepend(nil)
             .eraseToAnyPublisher()
     }
 }

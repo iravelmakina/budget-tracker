@@ -344,3 +344,25 @@ NBUExchangeRateService.swift 98.84%, ExchangeRates.swift 100%, SettingsViewModel
 ```
 
 **Not done.** Not pushed. Iryna announces the new `Core` contract in the team chat; Kiril can use `ExchangeRateService` (and `SettingsRepository`) in Analytics by adding them to `AnalyticsCoordinator.init`, with the one-line `AppCoordinator` change through Iryna. Merge order: `fix/flaky-dealloc-test` first, then this branch.
+
+## 2026-12-15: Analytics converts other currencies (Kiril, Claude Code / Claude Opus 5.5)
+
+**Task.** Count transactions in other currencies in Analytics instead of skipping them, using Iryna's exchange rates (PR #8). Branch `analytics/currency-conversion` from `analytics/dashboard` (PR #10) with `origin/infra/currency-rates` merged in, because neither PR is in `main` yet. The only merge conflict was this log; both entries are kept.
+
+**Done.**
+- `AnalyticsService` converts each amount with `ExchangeRates.convert` and rounds it to cents (`Decimal`). The report counts converted and skipped records and keeps the rates day.
+- `AnalyticsDashboardViewModel` takes an optional `ExchangeRateService`. Rates arrive as one more input of the same background pipeline; until they arrive, or if the request fails, totals stay base-currency-only.
+- The dashboard shows "N records in other currencies are converted at NBU rates for <day>" and, for currencies without a rate, "... not counted: no exchange rate".
+- `AnalyticsCoordinator` and `AppCoordinator` pass `container.exchangeRateService`.
+- Tests: conversion and rounding in `AnalyticsServiceTests` (3 new), the texts in `AnalyticsContentBuilderTests` (1 new), rates arriving and failing in `AnalyticsDashboardViewModelTests` (2 new).
+
+**Run** (CLAUDE.md command, iPhone 17 simulator):
+```
+Executed 177 tests, with 0 failures (0 unexpected)
+Executed 15 tests, with 2 failures (0 unexpected)
+** TEST FAILED **
+0  BudgetTracker.app 68             92.84% (4334/4668)
+```
+The two UI failures were in `TransactionsUITests` (amount typing, delete sheet). Run alone, those two passed and `testSwipeToDeleteRemovesTheRow` failed instead, so these UI tests are timing-sensitive; they were not changed here. In one unit run `TransactionsCoordinatorTests.testAddPresentsAnEmptyFormModally` timed out; 10 runs of that suite alone all passed. Kseniia owns these tests.
+
+**Not done.** Not pushed and no PR: it depends on PR #8 and PR #10. Open it after both are merged.
