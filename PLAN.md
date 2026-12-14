@@ -11,7 +11,7 @@ Presentation: 15 Dec 2026. Priority: unblock the three feature owners first, the
 
 Acceptance: the CLAUDE.md test command passes. The four tabs show live counts from the repositories.
 
-## Phase 1: Core Data (done, branch `infra/core-data`)
+## Phase 1: Core Data (done, merged in PR #3)
 - Programmatic `NSManagedObjectModel` (no .xcdatamodeld, so there is no merge-unfriendly model file), `NSPersistentContainer`, and background contexts for reads and writes.
 - A generic `CoreDataStore` mirrors `InMemoryStore`. `CoreDataTransactionRepository` and `CoreDataCategoryRepository` implement the same protocols with the same `RepositoryError`s.
 - `changes` is delivered on the main thread after a background save.
@@ -23,7 +23,7 @@ Acceptance: 40 unit + 2 UI tests pass, coverage 94.92%. Checked by hand on the s
 ## Phase 2: CI (done, PR #1)
 - `.github/workflows/test.yml`: `macos-15`, Xcode 26.x, the same `xcodebuild … -enableCodeCoverage YES test` command, then `xcrun xccov view --report --only-targets` printed in the log.
 
-## Phase 3: Settings (done, branch `infra/settings`)
+## Phase 3: Settings (done, merged in PR #4)
 - New Core protocol `SettingsRepository` (additive; nothing existing changed). Implementations: `UserDefaultsSettingsRepository` (app) and `InMemorySettingsRepository` (tests, `-uiTesting`).
 - Settings screen: an inset-grouped table with base currency (opens a picker of UAH/USD/EUR/GBP/PLN through the coordinator), a count of stored data, and a red "Clear all data" row with a confirmation alert. Transactions are deleted before categories; errors are shown in an alert.
 - Tests: view models (counts, currency, clear, failure path, navigation closure, deallocation), the picker, UserDefaults persistence and main-thread delivery, and 3 UI tests (change currency, cancel clear, clear empties every screen).

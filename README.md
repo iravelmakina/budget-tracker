@@ -4,12 +4,12 @@ A personal finance app for iOS: log income and expenses, set monthly budgets per
 It's the final project for SE250 Apple Platform Development (KSE), built by a team of four.
 
 - UIKit screens built in code (no storyboards, no SwiftUI), iOS 17+
-- MVVM + Coordinator, dependency injection through one container (no singletons)
+- MVVM + Coordinator, dependency injection through one container (no singletons or service locators; the only `static let` is the immutable Core Data schema, `CoreDataModel.shared`)
 - Combine for data flow from repositories to view models to views
 
 ## Build and test
 
-Requirements: Xcode 26 and an "iPhone 17" simulator.
+Requirements: Xcode 26 (CI uses 26.3, local runs used 26.6) and an "iPhone 17" simulator.
 
 ```bash
 xcodebuild -project BudgetTracker.xcodeproj -scheme BudgetTracker -destination 'platform=iOS Simulator,name=iPhone 17' -enableCodeCoverage YES test
@@ -46,7 +46,7 @@ A non-Swift file inside `BudgetTracker/` is copied into the app as a resource. T
 
 ## Structure
 
-Dependencies only point downwards.
+Dependencies only point downwards: `Features` see only `Core` (protocols, models) and `DesignSystem`; `Data` implements `Core`; only `App` knows `Data` and wires everything together.
 
 ```
 BudgetTracker/
@@ -56,15 +56,15 @@ BudgetTracker/
     Categories/
     Analytics/
     Settings/
-  Data/           repository implementations: CoreData/ (used by the app) and InMemory/ (fakes for tests), seed data
+  Data/           CoreData/ (the app's storage), Settings/ (UserDefaults), InMemory/ (test fakes, UI-test launches and the fallback if the store can't open), seed data
   Core/           models (Transaction, Category) and repository protocols. The shared contract.
-  DesignSystem/   colours, spacing, reusable views
+  DesignSystem/   hex colour parsing, spacing, reusable views
 BudgetTrackerTests/     unit tests (XCTest)
 BudgetTrackerUITests/   UI tests (XCUITest)
 ```
 
 Rules:
-- `Features` use only the protocols in `Core` (`TransactionRepository`, `CategoryRepository`), never a concrete store.
+- `Features` use only the protocols in `Core` (`TransactionRepository`, `CategoryRepository`, `SettingsRepository`), never a concrete store.
 - View controllers don't navigate. They call their view model, the view model calls a closure, and `AppCoordinator` pushes the next screen.
 - View models don't import UIKit. They expose state as `@Published` properties.
 - Escaping closures and Combine `sink`s capture `[weak self]`.
@@ -74,7 +74,7 @@ Rules:
 
 - `Transaction`: `id`, `amount: Decimal` (always positive), `currencyCode`, `type` (`.income` / `.expense`), `categoryID`, `date`, `note`
 - `Category`: `id`, `name`, `iconName` (SF Symbol), `colorHex` ("#RRGGBB", use `UIColor(hex:)`), `monthlyLimit: Decimal?`
-- Repositories: `fetchAll`, `fetch(id:)`, `add`, `update`, `delete(id:)`, `deleteAll`. Errors are `RepositoryError.notFound` and `.duplicateID`.
+- Repositories: `fetchAll`, `fetch(id:)`, `add`, `update`, `delete(id:)`, `deleteAll`. Errors are `RepositoryError.notFound`, `.duplicateID` and `.storageFailure(reason)`; each has a readable `localizedDescription`. Concurrent writes are serialized, so adding the same id twice at once stores it once.
 - `changes: AnyPublisher<[Model], Never>` sends the full current list on subscribe and again after every write, **always on the main thread**.
 - `SettingsRepository`: `baseCurrencyCode` ("UAH" by default), `baseCurrencyChanges` (same delivery rules), `setBaseCurrency(_:)`. Use it, for example, as the default currency of a new transaction or for Analytics totals. It's in `AppContainer.settingsRepository`; in tests, use `InMemorySettingsRepository`.
 
