@@ -15,5 +15,4 @@ Notes for this feature only (decisions, open questions, agent hints). Only the o
 - Save, update and delete errors are shown as an alert; the list has no separate error state.
 - No screen factory: `TransactionsCoordinator` is the module's single entry point and builds its screens itself, like the other features' coordinators.
 - `@Published` sends the new value before the property changes (`willSet`). A sink must render the value it receives, never re-read the property: re-reading showed the old category in the form row.
-- No comments in the module's code or tests; reasons live here and in `AGENT_WORKLOG.md`.
 - A test is kept only if it protects a requirement, a bug we hit, or a spot that is easy to get wrong (dates, `Decimal`, memory cycles, UIKit wiring). Coverage is reported, not targeted.
