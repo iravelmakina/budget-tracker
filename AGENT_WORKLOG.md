@@ -65,3 +65,19 @@ Test Suite 'BudgetTrackerUITests.xctest' passed ... Executed 2 tests, with 0 fai
 ** TEST SUCCEEDED **
 BudgetTracker.app   21   95.29% (546/573)
 ```
+
+## 2026-12-14: fix commit author email (Iryna, Claude Code / Claude Opus 5.5)
+
+**Problem found.** The first 9 commits, already pushed to `origin/main`, used the machine-wide git email instead of the KSE one. This repo had no local `user.email`. HW4 and HW5 set it per repo.
+
+**Done, approved by Iryna.**
+- `git config --local user.email ivelmakina@kse.org.ua`
+- Rewrote author and committer on all 9 commits with `git filter-branch --env-filter`, keeping dates and messages.
+- Pushed with `git push --force-with-lease origin main`.
+
+**Checked.**
+- `git log --format='%an <%ae> | %cn <%ce>'` → `9 Iryna Velmakina <ivelmakina@kse.org.ua> | Iryna Velmakina <ivelmakina@kse.org.ua>`
+- `git diff --stat <old head> HEAD` → empty, so the files are unchanged and only the commit metadata differs.
+- `git grep -il headway HEAD` → no matches.
+
+All commit hashes changed. Anyone who cloned before this must clone again.
