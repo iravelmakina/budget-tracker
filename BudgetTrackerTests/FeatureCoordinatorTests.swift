@@ -28,7 +28,8 @@ final class FeatureCoordinatorTests: XCTestCase {
         let analytics = AnalyticsCoordinator(
             navigationController: UINavigationController(),
             transactionRepository: InMemoryTransactionRepository(),
-            categoryRepository: InMemoryCategoryRepository()
+            categoryRepository: InMemoryCategoryRepository(),
+            settingsRepository: InMemorySettingsRepository()
         )
 
         categories.start()

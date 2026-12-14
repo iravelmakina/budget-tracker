@@ -39,35 +39,19 @@ final class FeatureViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.summary, "5 categories, 3 with a monthly budget")
     }
 
-    func testAnalyticsCountsOnlyThisMonth() throws {
-        let calendar = Calendar(identifier: .gregorian)
-        let now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 14))!
-        let lastMonth = calendar.date(from: DateComponents(year: 2026, month: 11, day: 30))!
-        let category = Category(name: "Cafes", iconName: "cup.and.saucer.fill", colorHex: "#FF9F0A")
-        let transactions = InMemoryTransactionRepository(seed: [
-            Transaction(amount: 1, currencyCode: "UAH", type: .expense, categoryID: category.id, date: now),
-            Transaction(amount: 2, currencyCode: "UAH", type: .expense, categoryID: category.id, date: lastMonth)
-        ])
-
-        let viewModel = AnalyticsViewModel(
-            transactionRepository: transactions,
-            categoryRepository: InMemoryCategoryRepository(seed: [category]),
-            now: { now },
-            calendar: calendar
-        )
-
-        XCTAssertEqual(viewModel.summary, "1 transactions this month across 1 categories")
-    }
-
     /// Proves the `[weak self]` in the sink: if it captured strongly, the view model would never be freed.
     func testViewModelsAreDeallocatedWhileRepositoriesLive() {
         let (transactions, categories) = makeRepositories()
         weak var weakTransactions: TransactionsViewModel?
-        weak var weakAnalytics: AnalyticsViewModel?
+        weak var weakAnalytics: AnalyticsDashboardViewModel?
 
         autoreleasepool {
             let transactionsViewModel = TransactionsViewModel(transactionRepository: transactions)
-            let analyticsViewModel = AnalyticsViewModel(transactionRepository: transactions, categoryRepository: categories)
+            let analyticsViewModel = AnalyticsDashboardViewModel(
+                transactionRepository: transactions,
+                categoryRepository: categories,
+                settingsRepository: InMemorySettingsRepository()
+            )
             weakTransactions = transactionsViewModel
             weakAnalytics = analyticsViewModel
         }

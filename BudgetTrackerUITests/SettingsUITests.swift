@@ -54,8 +54,7 @@ final class SettingsUITests: XCTestCase {
         // Every tab reads the same repositories, so every tab must now show nothing.
         let expected = [
             ("Transactions", "transactions.summary", "0 transactions"),
-            ("Categories", "categories.summary", "0 categories, 0 with a monthly budget"),
-            ("Analytics", "analytics.summary", "0 transactions this month across 0 categories")
+            ("Categories", "categories.summary", "0 categories, 0 with a monthly budget")
         ]
         for (tab, identifier, text) in expected {
             app.tabBars.buttons[tab].tap()
@@ -63,6 +62,11 @@ final class SettingsUITests: XCTestCase {
             XCTAssertTrue(summary.waitForExistence(timeout: 5), "\(tab) screen did not appear")
             XCTAssertEqual(summary.label, text, "\(tab) still shows data")
         }
+
+        app.tabBars.buttons["Analytics"].tap()
+        let analyticsEmpty = app.staticTexts["analytics.empty"]
+        XCTAssertTrue(analyticsEmpty.waitForExistence(timeout: 5), "Analytics screen did not appear")
+        XCTAssertTrue(analyticsEmpty.label.hasPrefix("No records in"), "Analytics still shows data")
     }
 
     func testClearRowIsDisabledWhenThereIsNothingToClear() {

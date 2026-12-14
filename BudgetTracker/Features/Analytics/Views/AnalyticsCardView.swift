@@ -1,6 +1,6 @@
 import UIKit
 
-final class AnalyticsCardView: UIView {
+class AnalyticsCardView: UIView {
     let contentStack = UIStackView()
 
     init(spacing: CGFloat = 12) {

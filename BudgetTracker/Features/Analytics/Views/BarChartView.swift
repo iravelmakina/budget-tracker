@@ -11,7 +11,6 @@ final class BarChartView: UIView {
 
     private let gridLayer = CAShapeLayer()
     private let scaleLabel = MonoLabel(size: 10)
-    private let zeroLabel = MonoLabel(size: 10)
     private var incomeLayers: [CAShapeLayer] = []
     private var expenseLayers: [CAShapeLayer] = []
     private var monthLabels: [MonoLabel] = []
@@ -25,8 +24,7 @@ final class BarChartView: UIView {
         gridLayer.fillColor = nil
         gridLayer.lineWidth = 1
         layer.addSublayer(gridLayer)
-        zeroLabel.monoText = "0"
-        [scaleLabel, zeroLabel].forEach(addSubview)
+        addSubview(scaleLabel)
 
         registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitPreferredContentSizeCategory.self]) { (view: BarChartView, _: UITraitCollection) in
             view.setNeedsLayout()
@@ -93,9 +91,6 @@ final class BarChartView: UIView {
 
         let scaleSize = scaleLabel.intrinsicContentSize
         scaleLabel.frame = CGRect(x: plot.minX, y: 0, width: scaleSize.width, height: scaleSize.height)
-        let zeroSize = zeroLabel.intrinsicContentSize
-        zeroLabel.frame = CGRect(x: plot.maxX - zeroSize.width, y: plot.maxY - zeroSize.height - 4, width: zeroSize.width, height: zeroSize.height)
-        zeroLabel.isHidden = groups.isEmpty
 
         var elements: [UIAccessibilityElement] = []
         let count = max(groups.count, 1)
