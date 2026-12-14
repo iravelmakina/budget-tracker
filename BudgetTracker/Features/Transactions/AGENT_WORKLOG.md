@@ -148,3 +148,24 @@ Transactions module: 25 files 90.94% (1606/1766)
 **Done.** Wait limits in `TransactionsCoordinatorTests` raised from 3 to 10 seconds (`waitUntil` default and the deallocation wait). The limit is only an upper bound; on a fast machine the tests finish as soon as the condition holds.
 
 **Run.** `xcodebuild … -only-testing:BudgetTrackerTests/TransactionsCoordinatorTests test` (CLAUDE.md destination): `Executed 6 tests, with 0 failures (0 unexpected) in 12.075 seconds`, `** TEST SUCCEEDED **`. Not verified on an Intel runner locally; CI on the PR will show it.
+
+## 2026-12-15: transactions without a category (Kseniia, Claude Code / Claude Opus 5.5)
+
+**Task.** Let a transaction be saved without a category. Kseniia decided to make the Core and Data change herself in this PR instead of waiting for Iryna; Iryna reviews it.
+
+**Shared code changed (needs Iryna's review).**
+- `Core/Models/Transaction.swift`: `categoryID: UUID?`.
+- `Data/CoreData/CoreDataModel.swift`: `categoryID` attribute optional. `CoreDataMapping.swift`: a record without `categoryID` is read with `nil` instead of being skipped.
+- `BudgetTrackerTests/SeedDataTests.swift`: one line adapted to the optional id. New `CoreDataOptionalCategoryTests`.
+- Other features (Analytics, Categories) don't read `categoryID` today; Analytics will need a bucket for `nil` if it groups by category.
+
+**Existing stores.** Changing optionality changes the model's version hash, so I checked that a SQLite store written with the old model (category required) still opens with the new one and keeps its rows; it does (lightweight migration inferred by `NSPersistentContainer`). Kept as `testStoreSavedBeforeCategoryBecameOptionalStillOpensWithItsRows`. With the mapping changed back to skip records without a category, `testTransactionWithoutACategoryIsStoredAndReadBack` failed (`("[]") is not equal to …`); restored.
+
+**Transactions.** Save needs only a valid amount. The category row shows "None"; the picker has a "No Category" row on top (and a footer hint when there are no categories). The list shows such rows as "Uncategorised". Tests: form view model (save enabled without a category, saving stores `nil`), picker view model (choosing none), form controller ("None"), coordinator (picker rows moved to section 1), UI test `testTransactionCanBeSavedWithoutACategory`.
+
+**Run** (CLAUDE.md command with a result bundle; counts from `xcresulttool`):
+```
+** TEST SUCCEEDED **
+Passed total 132 passed 132 failed 0
+0  BudgetTracker.app 57             92.18% (2711/2941)
+```

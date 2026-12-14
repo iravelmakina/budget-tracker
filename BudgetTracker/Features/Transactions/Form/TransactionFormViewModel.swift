@@ -127,18 +127,19 @@ final class TransactionFormViewModel {
         onSelectCategory?(category)
     }
 
-    func didSelectCategory(_ category: Category) {
+    func didSelectCategory(_ category: Category?) {
         self.category = category
+        pendingCategoryID = nil
     }
 
     func save() {
-        guard isSaveEnabled, case .success(let amount) = parser.parse(amountText), let category else { return }
+        guard isSaveEnabled, case .success(let amount) = parser.parse(amountText) else { return }
         let transaction = Transaction(
             id: editedTransaction?.id ?? UUID(),
             amount: amount,
             currencyCode: currencyCode,
             type: type,
-            categoryID: category.id,
+            categoryID: category?.id,
             date: date,
             note: note.trimmingCharacters(in: .whitespacesAndNewlines)
         )
@@ -182,10 +183,10 @@ final class TransactionFormViewModel {
     }
 
     private func bindValidation() {
-        Publishers.CombineLatest3($amountText, $category, $isSaving)
-            .map { [parser] text, category, isSaving in
+        Publishers.CombineLatest($amountText, $isSaving)
+            .map { [parser] text, isSaving in
                 guard case .success = parser.parse(text) else { return false }
-                return category != nil && !isSaving
+                return !isSaving
             }
             .removeDuplicates()
             .assign(to: &$isSaveEnabled)

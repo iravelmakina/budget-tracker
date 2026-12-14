@@ -6,18 +6,19 @@ final class CategoryPickerViewModelTests: XCTestCase {
     private let cafes = Category(name: "Cafes", iconName: "cup.and.saucer.fill", colorHex: "#FF9F0A")
     private let salary = Category(name: "Salary", iconName: "banknote.fill", colorHex: "#30D158")
 
-    func testSelectingPassesTheCategoryToTheCoordinator() {
+    func testSelectingPassesTheCategoryOrNoneToTheCoordinator() {
         let viewModel = CategoryPickerViewModel(
             categoryRepository: InMemoryCategoryRepository(seed: [cafes, salary]),
             selectedCategoryID: nil
         )
-        var selected: [BudgetTracker.Category] = []
+        var selected: [BudgetTracker.Category?] = []
         viewModel.onSelect = { selected.append($0) }
 
         viewModel.didSelectCategory(at: 1)
         viewModel.didSelectCategory(at: 9)
+        viewModel.didSelectNoCategory()
 
-        XCTAssertEqual(selected, [salary])
+        XCTAssertEqual(selected, [salary, nil])
     }
 
     func testDeallocates() {

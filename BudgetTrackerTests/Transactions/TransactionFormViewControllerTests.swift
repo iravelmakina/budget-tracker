@@ -44,7 +44,7 @@ final class TransactionFormViewControllerTests: XCTestCase {
     func testSelectedCategoryAppearsInItsRow() {
         let viewModel = makeViewModel(categories: [groceries])
         let tableView = show(viewModel)
-        XCTAssertEqual((cell("transactionForm.category", in: tableView)?.contentConfiguration as? UIListContentConfiguration)?.secondaryText, "Choose")
+        XCTAssertEqual((cell("transactionForm.category", in: tableView)?.contentConfiguration as? UIListContentConfiguration)?.secondaryText, "None")
 
         viewModel.didSelectCategory(groceries)
 

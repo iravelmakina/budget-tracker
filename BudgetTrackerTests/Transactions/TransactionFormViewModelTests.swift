@@ -54,14 +54,11 @@ final class TransactionFormViewModelTests: XCTestCase {
         XCTAssertFalse(viewModel.hasUnsavedChanges)
     }
 
-    func testSaveEnabledOnlyWithValidAmountAndCategory() {
+    func testSaveNeedsOnlyAValidAmount() {
         let viewModel = makeViewModel()
 
         viewModel.amountChanged("12,5")
-        XCTAssertFalse(viewModel.isSaveEnabled, "no category yet")
-
-        viewModel.didSelectCategory(groceries)
-        XCTAssertTrue(viewModel.isSaveEnabled)
+        XCTAssertTrue(viewModel.isSaveEnabled, "a category is optional")
 
         viewModel.amountChanged("0")
         XCTAssertFalse(viewModel.isSaveEnabled)
@@ -117,6 +114,23 @@ final class TransactionFormViewModelTests: XCTestCase {
         XCTAssertEqual(saved?.note, "December bonus")
         XCTAssertEqual(saved?.currencyCode, "UAH")
         XCTAssertFalse(viewModel.isSaving)
+    }
+
+    func testSaveWithoutACategoryStoresNone() {
+        let repository = MockTransactionRepository()
+        let viewModel = makeViewModel(repository: repository)
+        let finished = expectation(description: "finished")
+        viewModel.onFinish = { _ in finished.fulfill() }
+
+        viewModel.amountChanged("80")
+        viewModel.didSelectCategory(groceries)
+        viewModel.didSelectCategory(nil)
+        XCTAssertNil(viewModel.category)
+        viewModel.save()
+
+        wait(for: [finished], timeout: 2)
+        XCTAssertEqual(repository.added.count, 1)
+        XCTAssertNil(repository.added.first?.categoryID)
     }
 
     func testSaveDoesNothingWhileInvalid() {

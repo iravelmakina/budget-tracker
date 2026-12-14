@@ -8,7 +8,7 @@ final class SeedDataTests: XCTestCase {
         let transactions = SeedData.transactions(for: categories)
 
         XCTAssertFalse(transactions.isEmpty)
-        XCTAssertTrue(transactions.allSatisfy { categoryIDs.contains($0.categoryID) })
+        XCTAssertTrue(transactions.allSatisfy { $0.categoryID.map(categoryIDs.contains) == true })
         XCTAssertTrue(transactions.allSatisfy { $0.amount > 0 })
     }
 
