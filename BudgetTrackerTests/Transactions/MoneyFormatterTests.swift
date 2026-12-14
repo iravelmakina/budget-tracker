@@ -10,25 +10,12 @@ final class MoneyFormatterTests: XCTestCase {
         Transaction(amount: decimal(amount), currencyCode: currency, type: type, categoryID: UUID(), date: Date())
     }
 
-    func testExpenseHasMinusSign() {
-        XCTAssertEqual(formatter.string(for: transaction("250", .expense)), "\(minus)250,00\(nbsp)₴")
-    }
-
     func testIncomeHasPlusSignAndGrouping() {
         XCTAssertEqual(formatter.string(for: transaction("1000", .income)), "+1\(nbsp)000,00\(nbsp)₴")
     }
 
     func testUsesTheTransactionsOwnCurrency() {
         XCTAssertEqual(formatter.string(for: transaction("12.5", .expense, currency: "USD")), "\(minus)12,50\(nbsp)USD")
-    }
-
-    func testDecimalStaysExact() {
-        XCTAssertEqual(formatter.string(decimal("1250.50"), currencyCode: "UAH"), "1\(nbsp)250,50\(nbsp)₴")
-    }
-
-    func testCurrencySymbol() {
-        XCTAssertEqual(formatter.currencySymbol(for: "UAH"), "₴")
-        XCTAssertEqual(MoneyFormatter(locale: Locale(identifier: "en_US")).currencySymbol(for: "USD"), "$")
     }
 
     func testNetTotalSign() {

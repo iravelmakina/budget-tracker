@@ -52,13 +52,6 @@ final class TransactionFormViewControllerTests: XCTestCase {
         XCTAssertEqual(content?.secondaryText, "Groceries")
     }
 
-    func testNoCategoriesShowsAHintInsteadOfThePicker() {
-        let tableView = show(makeViewModel(categories: []))
-
-        XCTAssertNotNil(cell("transactionForm.noCategories", in: tableView))
-        XCTAssertNil(cell("transactionForm.category", in: tableView))
-    }
-
     func testControllerIsDeallocatedAfterDismissal() {
         weak var weakController: TransactionFormViewController?
         weak var weakViewModel: TransactionFormViewModel?

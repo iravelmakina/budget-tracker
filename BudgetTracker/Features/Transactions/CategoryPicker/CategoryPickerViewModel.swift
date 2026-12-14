@@ -25,10 +25,6 @@ final class CategoryPickerViewModel {
         #endif
     }
 
-    func isSelected(at index: Int) -> Bool {
-        categories.indices.contains(index) && categories[index].id == selectedCategoryID
-    }
-
     func didSelectCategory(at index: Int) {
         guard categories.indices.contains(index) else { return }
         onSelect?(categories[index])

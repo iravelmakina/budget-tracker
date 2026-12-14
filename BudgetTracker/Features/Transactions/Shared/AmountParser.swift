@@ -13,7 +13,6 @@ enum AmountValidationError: Error, Equatable {
 struct AmountParser {
     static let maximumFractionDigits = 2
     static let maximumIntegerDigits = 9
-    static let maximumAmount = Decimal(sign: .plus, exponent: -2, significand: 99_999_999_999)
 
     static func editingText(for amount: Decimal, locale: Locale) -> String {
         let formatter = NumberFormatter()
@@ -41,7 +40,6 @@ struct AmountParser {
             return .failure(.invalidCharacters)
         }
         guard value > 0 else { return .failure(.notPositive) }
-        guard value <= Self.maximumAmount else { return .failure(.tooLarge) }
         return .success(value)
     }
 

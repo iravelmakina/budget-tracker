@@ -10,7 +10,6 @@ final class ValidationFooterView: UITableViewHeaderFooterView {
         messageLabel.adjustsFontForContentSizeCategory = true
         messageLabel.textColor = .systemRed
         messageLabel.numberOfLines = 0
-        messageLabel.accessibilityIdentifier = "transactionForm.amountError"
         contentView.addSubview(messageLabel)
 
         NSLayoutConstraint.activate([

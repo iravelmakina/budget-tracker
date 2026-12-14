@@ -363,3 +363,24 @@ Executed 7 tests, with 0 failures (0 unexpected)
 0  BudgetTracker.app 57             88.25% (2598/2944)
 ```
 Coordinator 96.34%, picker controller 93.06%, form controller 62.27% (UI flows in step 6). The route tests take about 12 s because `XCTNSPredicateExpectation` polls about once a second; no `sleep` is used.
+
+## 2026-12-14: Transactions step 6, UI tests and test review (Kseniia, Claude Code / Claude Opus 5.5)
+
+**Task.** UI tests for the key flows; then, at Kseniia's request, review every test by need rather than coverage.
+
+**UI tests** (`TransactionsUITests`, `-uiTesting`): add (row appears between the "Today" and "Yesterday" headers), Save disabled for empty / zero / cleared amount, amount field rejects a third decimal digit and a second separator, edit updates the row, swipe delete, delete from the edit form, Cancel with changes asks to discard. Rows are found by their VoiceOver label. With `AmountParser` temporarily accepting 0, the validation test failed (`XCTAssertFalse failed - zero amount`); restored.
+
+**Test review, decided by Kseniia.** Rule: a test stays only if it protects a requirement, a bug we hit, or an easy-to-get-wrong spot; coverage is reported, not targeted (recorded in NOTES.md). Removed 15 tests that duplicated another layer or checked a pass-through, including the coordinator's "list is the root" test mentioned in step 5 (`AppCoordinatorTests` covers it) and the UI filter and seed-list tests.
+
+**Audit by a read-only sub-agent (Claude Fable 5.2), findings checked before acting.**
+- Real bug: editing a transaction whose category was deleted opened with unsaved changes (Cancel asked to discard, swipe-down blocked), because the initial draft used the stored category id while the category field was already `nil`. New test `testEditWithADeletedCategoryHasNoUnsavedChanges` failed on the old code (`XCTAssertFalse failed`), passes with the fix (`categoryID: category?.id`).
+- Removed: `CategoryPickerViewModel.isSelected(at:)` (unused after the step-4 fix), the unreachable `maximumAmount` guard and constant, `MockTransactionRepository.updateError`, init parameters nobody passes (`parser`, `runner`, `groupingQueue`, `rowFormatter`, `queue`, `diameter`, coordinator `dateProvider`), duplicate guards in the form controller, the double initial filter selection, ten accessibility identifiers no test uses.
+- Kept on purpose: date and note limits both in the view model and in UIKit; `TransactionFormResult.saved` / `.deleted`.
+
+**Run** (CLAUDE.md command with a result bundle; counts from `xcresulttool`):
+```
+Passed total 128 passed 128 failed 0   (BudgetTrackerTests 116, BudgetTrackerUITests 12)
+** TEST SUCCEEDED **
+0  BudgetTracker.app 57             92.14% (2698/2928)
+Transactions module: 25 files 90.94% (1606/1766)
+```

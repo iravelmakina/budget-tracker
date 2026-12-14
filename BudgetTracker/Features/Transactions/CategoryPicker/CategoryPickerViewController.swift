@@ -33,7 +33,6 @@ final class CategoryPickerViewController: UIViewController {
         navigationItem.largeTitleDisplayMode = .never
         tableView.dataSource = self
         tableView.delegate = self
-        tableView.accessibilityIdentifier = "categoryPicker.table"
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "cell")
 
         emptyLabel.text = String(localized: "No categories yet. Add one in the Categories tab.", comment: "Category picker empty state")
@@ -42,7 +41,6 @@ final class CategoryPickerViewController: UIViewController {
         emptyLabel.textColor = .secondaryLabel
         emptyLabel.textAlignment = .center
         emptyLabel.numberOfLines = 0
-        emptyLabel.accessibilityIdentifier = "categoryPicker.empty"
 
         viewModel.$categories
             .sink { [weak self] categories in

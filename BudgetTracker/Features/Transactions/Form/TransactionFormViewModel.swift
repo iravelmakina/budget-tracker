@@ -39,8 +39,8 @@ final class TransactionFormViewModel {
 
     private let editedTransaction: Transaction?
     private let transactionRepository: TransactionRepository
-    private let parser: AmountParser
-    private let runner: BackgroundRunner
+    private let parser = AmountParser()
+    private let runner = BackgroundRunner()
     private var pendingCategoryID: UUID?
     private var cancellables = Set<AnyCancellable>()
 
@@ -50,9 +50,7 @@ final class TransactionFormViewModel {
         categoryRepository: CategoryRepository,
         settingsRepository: SettingsRepository,
         dateProvider: DateProvider,
-        parser: AmountParser = AmountParser(),
-        locale: Locale = .current,
-        runner: BackgroundRunner = BackgroundRunner()
+        locale: Locale = .current
     ) {
         let now = dateProvider.now
         let edited: Transaction?
@@ -84,8 +82,6 @@ final class TransactionFormViewModel {
         currencyCode = currency
         currencySymbol = MoneyFormatter(locale: locale).currencySymbol(for: currency)
         self.transactionRepository = transactionRepository
-        self.parser = parser
-        self.runner = runner
 
         categoryRepository.changes
             .sink { [weak self] categories in
@@ -197,7 +193,7 @@ final class TransactionFormViewModel {
         let initial = Draft(
             type: type,
             amount: parser.parse(amountText),
-            categoryID: editedTransaction?.categoryID,
+            categoryID: category?.id,
             date: date,
             note: note.trimmingCharacters(in: .whitespacesAndNewlines)
         )

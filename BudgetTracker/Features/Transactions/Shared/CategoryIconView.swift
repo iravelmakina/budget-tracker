@@ -3,7 +3,8 @@ import UIKit
 final class CategoryIconView: UIView {
     private let imageView = UIImageView()
 
-    init(diameter: CGFloat = 36) {
+    init() {
+        let diameter: CGFloat = 36
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
         layer.cornerRadius = diameter / 2

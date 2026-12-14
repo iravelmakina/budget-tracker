@@ -29,7 +29,6 @@ final class TransactionsEmptyStateView: UIView {
 
         actionButton.configuration?.title = String(localized: "Add transaction", comment: "Empty transactions list button")
         actionButton.configuration?.cornerStyle = .large
-        actionButton.accessibilityIdentifier = "transactions.empty.add"
         actionButton.addAction(UIAction { [weak self] _ in self?.onAction?() }, for: .primaryActionTriggered)
 
         let stack = UIStackView(arrangedSubviews: [imageView, titleLabel, messageLabel, actionButton])

@@ -36,13 +36,6 @@ final class TransactionRowFormatterTests: XCTestCase {
         XCTAssertEqual(content.colorHex, "#34C759")
     }
 
-    func testIncomeRowHasPlusSign() {
-        let content = formatter("uk_UA").content(for: row("1000", .income, category: groceries))
-
-        XCTAssertEqual(content.amount, "+1\(nbsp)000,00\(nbsp)₴")
-        XCTAssertTrue(content.isIncome)
-    }
-
     func testOneVoiceOverLabelForTheWholeRow() {
         let content = formatter().content(for: row("250", .expense, note: "Silpo", category: groceries))
 

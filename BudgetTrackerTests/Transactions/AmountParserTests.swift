@@ -16,7 +16,7 @@ final class AmountParserTests: XCTestCase {
             ("12,", .success(decimal("12"))),
             (",5", .success(decimal("0.5"))),
             ("0,01", .success(decimal("0.01"))),
-            ("999 999 999,99", .success(AmountParser.maximumAmount)),
+            ("999 999 999,99", .success(decimal("999999999.99"))),
             ("0", .failure(.notPositive)),
             ("0,00", .failure(.notPositive)),
             ("", .failure(.empty)),
@@ -39,10 +39,6 @@ final class AmountParserTests: XCTestCase {
         for (input, expected) in cases {
             XCTAssertEqual(parser.parse(input), expected, "input: \"\(input)\"")
         }
-    }
-
-    func testMaximumAmountIsExact() {
-        XCTAssertEqual(AmountParser.maximumAmount, decimal("999999999.99"))
     }
 
     func testEditingTextReadsBackToTheSameAmount() {

@@ -4,7 +4,6 @@ import Foundation
 
 final class MockTransactionRepository: TransactionRepository {
     var addError: Error?
-    var updateError: Error?
     var deleteError: Error?
 
     private let lock = NSLock()
@@ -40,7 +39,6 @@ final class MockTransactionRepository: TransactionRepository {
 
     func update(_ transaction: Transaction) throws {
         try lock.withLock {
-            if let updateError { throw updateError }
             updatedItems.append(transaction)
             items = items.map { $0.id == transaction.id ? transaction : $0 }
         }

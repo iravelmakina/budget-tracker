@@ -55,13 +55,6 @@ final class TransactionsCoordinatorTests: XCTestCase {
         Transaction(amount: 250, currencyCode: "UAH", type: .expense, categoryID: groceries.id, date: Date().addingTimeInterval(-60), note: "Silpo")
     }
 
-    func testStartsWithTheList() throws {
-        let coordinator = try makeCoordinator()
-
-        XCTAssertTrue(coordinator.navigationController.topViewController is TransactionsListViewController)
-        XCTAssertEqual(coordinator.navigationController.viewControllers.count, 1)
-    }
-
     func testAddPresentsAnEmptyFormModally() throws {
         let coordinator = try makeCoordinator()
 

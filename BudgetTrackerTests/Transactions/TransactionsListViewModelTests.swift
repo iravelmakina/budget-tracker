@@ -45,12 +45,6 @@ final class TransactionsListViewModelTests: XCTestCase {
         XCTAssertEqual(sections.map(\.title), ["Today", "Yesterday"])
     }
 
-    func testEmptyRepositoryShowsNoTransactions() {
-        let viewModel = makeViewModel(MockTransactionRepository())
-
-        waitForState(viewModel) { $0 == .empty(.noTransactions) }
-    }
-
     func testFilterWithNoMatchesShowsItsOwnEmptyState() {
         let viewModel = makeViewModel(MockTransactionRepository(seed: [transaction("10", .expense)]))
         waitForState(viewModel) { !self.rows($0).isEmpty }

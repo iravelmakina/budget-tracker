@@ -4,7 +4,7 @@ import UIKit
 final class TransactionsListViewController: UIViewController {
     private let viewModel: TransactionsListViewModel
     private let haptics: Haptics
-    private let rowFormatter: TransactionRowFormatter
+    private let rowFormatter = TransactionRowFormatter()
     private let tableView = UITableView(frame: .zero, style: .insetGrouped)
     private let filterControl = UISegmentedControl()
     private let emptyView = TransactionsEmptyStateView()
@@ -15,10 +15,9 @@ final class TransactionsListViewController: UIViewController {
     private var hasShownRows = false
     private var cancellables = Set<AnyCancellable>()
 
-    init(viewModel: TransactionsListViewModel, haptics: Haptics, rowFormatter: TransactionRowFormatter = TransactionRowFormatter()) {
+    init(viewModel: TransactionsListViewModel, haptics: Haptics) {
         self.viewModel = viewModel
         self.haptics = haptics
-        self.rowFormatter = rowFormatter
         super.init(nibName: nil, bundle: nil)
         title = String(localized: "Transactions", comment: "Transactions list title")
     }
@@ -89,8 +88,6 @@ final class TransactionsListViewController: UIViewController {
         for filter in TransactionFilter.allCases {
             filterControl.insertSegment(withTitle: Self.title(for: filter), at: filter.rawValue, animated: false)
         }
-        filterControl.selectedSegmentIndex = viewModel.filter.rawValue
-        filterControl.accessibilityIdentifier = "transactions.filter"
         filterControl.translatesAutoresizingMaskIntoConstraints = false
         filterControl.addAction(UIAction { [weak self] action in
             guard let control = action.sender as? UISegmentedControl,

@@ -16,7 +16,6 @@ final class DatePickerCell: UITableViewCell {
         datePicker.preferredDatePickerStyle = .compact
         datePicker.datePickerMode = .dateAndTime
         datePicker.accessibilityLabel = title
-        datePicker.accessibilityIdentifier = "transactionForm.date"
         datePicker.setContentCompressionResistancePriority(.required, for: .horizontal)
 
         let stack = UIStackView(arrangedSubviews: [titleLabel, datePicker])

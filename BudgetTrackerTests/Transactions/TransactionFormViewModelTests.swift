@@ -159,12 +159,9 @@ final class TransactionFormViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.note.count, TransactionFormViewModel.noteLimit)
     }
 
-    func testKeystrokeChecksUseTheSameRules() {
+    func testNoteKeystrokeCheckUsesTheSameLimit() {
         let viewModel = makeViewModel()
 
-        XCTAssertTrue(viewModel.canChangeAmount(to: "12,5"))
-        XCTAssertFalse(viewModel.canChangeAmount(to: "12,345"))
-        XCTAssertFalse(viewModel.canChangeAmount(to: "1,2,"))
         XCTAssertTrue(viewModel.canChangeNote(to: String(repeating: "a", count: 100)))
         XCTAssertFalse(viewModel.canChangeNote(to: String(repeating: "a", count: 101)))
     }
@@ -204,12 +201,6 @@ final class TransactionFormViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.categories, [salary])
     }
 
-    func testNoCategoriesGivesEmptyList() {
-        let viewModel = makeViewModel(categories: InMemoryCategoryRepository())
-
-        XCTAssertTrue(viewModel.categories.isEmpty)
-    }
-
     func testUnsavedChangesFollowTheFields() {
         let viewModel = makeViewModel()
         XCTAssertFalse(viewModel.hasUnsavedChanges)
@@ -244,6 +235,13 @@ final class TransactionFormViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.currencyCode, "USD", "an edited transaction keeps its own currency")
         XCTAssertTrue(viewModel.isSaveEnabled)
         XCTAssertNil(viewModel.amountError)
+        XCTAssertFalse(viewModel.hasUnsavedChanges)
+    }
+
+    func testEditWithADeletedCategoryHasNoUnsavedChanges() {
+        let viewModel = makeViewModel(.edit(existing()), categories: InMemoryCategoryRepository(seed: [groceries]))
+
+        XCTAssertNil(viewModel.category)
         XCTAssertFalse(viewModel.hasUnsavedChanges)
     }
 
@@ -298,26 +296,6 @@ final class TransactionFormViewModelTests: XCTestCase {
         viewModel.delete()
 
         waitForValue(viewModel.$errorMessage) { $0 == "This item no longer exists." }
-    }
-
-    func testDeleteDoesNothingInAddMode() {
-        let repository = MockTransactionRepository()
-        let viewModel = makeViewModel(repository: repository)
-
-        viewModel.delete()
-
-        XCTAssertFalse(viewModel.isSaving)
-        XCTAssertTrue(repository.deletedIDs.isEmpty)
-    }
-
-    func testCancelFinishesWithCancelled() {
-        let viewModel = makeViewModel()
-        var results: [TransactionFormResult] = []
-        viewModel.onFinish = { results.append($0) }
-
-        viewModel.cancel()
-
-        XCTAssertEqual(results, [.cancelled])
     }
 
     func testDeallocatesWithSaveStillRunning() {

@@ -71,7 +71,6 @@ final class TransactionFormViewController: UIViewController {
         tableView.dataSource = self
         tableView.delegate = self
         tableView.keyboardDismissMode = .interactive
-        tableView.accessibilityIdentifier = "transactionForm.table"
         tableView.sectionFooterHeight = UITableView.automaticDimension
         tableView.estimatedSectionFooterHeight = 20
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "cell")
@@ -91,7 +90,6 @@ final class TransactionFormViewController: UIViewController {
 
     private func configureFields() {
         typeCell.segmentedControl.selectedSegmentIndex = viewModel.type == .expense ? 0 : 1
-        typeCell.segmentedControl.accessibilityIdentifier = "transactionForm.type"
         typeCell.segmentedControl.addAction(UIAction { [weak self] action in
             guard let control = action.sender as? UISegmentedControl else { return }
             self?.viewModel.typeChanged(control.selectedSegmentIndex == 0 ? .expense : .income)
@@ -144,7 +142,6 @@ final class TransactionFormViewController: UIViewController {
             .store(in: &cancellables)
 
         viewModel.$amountError
-            .removeDuplicates()
             .sink { [weak self] message in
                 self?.showAmountError(message)
             }
@@ -169,7 +166,7 @@ final class TransactionFormViewController: UIViewController {
     private func showAmountError(_ message: String?) {
         guard amountFooter.message != message else { return }
         amountFooter.message = message
-        if isViewLoaded, view.window != nil {
+        if view.window != nil {
             tableView.performBatchUpdates(nil)
         }
         if let message {
@@ -178,7 +175,7 @@ final class TransactionFormViewController: UIViewController {
     }
 
     private func reloadCategoryRow() {
-        guard isViewLoaded, let index = sections.firstIndex(of: .category) else { return }
+        guard let index = sections.firstIndex(of: .category) else { return }
         tableView.reloadSections(IndexSet(integer: index), with: .none)
     }
 
@@ -256,8 +253,8 @@ final class TransactionFormViewController: UIViewController {
             cell.contentConfiguration = content
             cell.accessoryType = .none
             cell.selectionStyle = .none
-            cell.accessibilityIdentifier = "transactionForm.noCategories"
             cell.accessibilityTraits = .staticText
+            cell.accessibilityIdentifier = nil
         } else {
             var content = UIListContentConfiguration.valueCell()
             content.text = String(localized: "Category", comment: "Transaction form row")
@@ -330,7 +327,7 @@ extension TransactionFormViewController: UITableViewDelegate {
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
         switch sections[indexPath.section] {
-        case .category where !displayedCategories.isEmpty:
+        case .category:
             view.endEditing(true)
             viewModel.didTapCategory()
         case .delete:

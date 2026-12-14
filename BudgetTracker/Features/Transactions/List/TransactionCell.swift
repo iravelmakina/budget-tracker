@@ -15,7 +15,6 @@ final class TransactionCell: UITableViewCell {
         accessoryType = .disclosureIndicator
         isAccessibilityElement = true
         accessibilityTraits = .button
-        accessibilityIdentifier = "transactions.cell"
 
         titleLabel.font = .preferredFont(forTextStyle: .body)
         titleLabel.adjustsFontForContentSizeCategory = true

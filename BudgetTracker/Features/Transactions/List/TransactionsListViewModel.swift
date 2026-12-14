@@ -27,19 +27,17 @@ final class TransactionsListViewModel {
     var onEditTransaction: ((Transaction) -> Void)?
 
     private let transactionRepository: TransactionRepository
-    private let runner: BackgroundRunner
+    private let runner = BackgroundRunner()
     private let deleteSucceededSubject = PassthroughSubject<Void, Never>()
     private var cancellables = Set<AnyCancellable>()
 
     init(
         transactionRepository: TransactionRepository,
         categoryRepository: CategoryRepository,
-        grouper: TransactionGrouper,
-        groupingQueue: DispatchQueue = DispatchQueue(label: "ua.kse.BudgetTracker.transactions.grouping", qos: .userInitiated),
-        runner: BackgroundRunner = BackgroundRunner()
+        grouper: TransactionGrouper
     ) {
         self.transactionRepository = transactionRepository
-        self.runner = runner
+        let groupingQueue = DispatchQueue(label: "ua.kse.BudgetTracker.transactions.grouping", qos: .userInitiated)
 
         Publishers.CombineLatest3(transactionRepository.changes, categoryRepository.changes, $filter)
             .receive(on: groupingQueue)

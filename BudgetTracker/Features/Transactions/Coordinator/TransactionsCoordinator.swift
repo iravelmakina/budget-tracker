@@ -6,7 +6,7 @@ final class TransactionsCoordinator {
     private let transactionRepository: TransactionRepository
     private let categoryRepository: CategoryRepository
     private let settingsRepository: SettingsRepository
-    private let dateProvider: DateProvider
+    private let dateProvider: DateProvider = SystemDateProvider()
     private let haptics: Haptics
 
     init(
@@ -14,14 +14,12 @@ final class TransactionsCoordinator {
         transactionRepository: TransactionRepository,
         categoryRepository: CategoryRepository,
         settingsRepository: SettingsRepository,
-        dateProvider: DateProvider = SystemDateProvider(),
         haptics: Haptics? = nil
     ) {
         self.navigationController = navigationController
         self.transactionRepository = transactionRepository
         self.categoryRepository = categoryRepository
         self.settingsRepository = settingsRepository
-        self.dateProvider = dateProvider
         self.haptics = haptics ?? SystemHaptics()
     }
 
