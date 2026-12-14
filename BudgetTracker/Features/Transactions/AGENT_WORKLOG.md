@@ -141,7 +141,7 @@ Transactions module: 25 files 90.94% (1606/1766)
 
 **Run.** `xcodebuild … build-for-testing` (CLAUDE.md destination): `** TEST BUILD SUCCEEDED **`.
 
-## 2026-12-14: transactions without a category (Kseniia, Claude Code / Claude Opus 5.5)
+## 2026-12-15: transactions without a category (Kseniia, Claude Code / Claude Opus 5.5)
 
 **Task.** Let a transaction be saved without a category. Kseniia decided to make the Core and Data change herself in this PR instead of waiting for Iryna; Iryna reviews it.
 
