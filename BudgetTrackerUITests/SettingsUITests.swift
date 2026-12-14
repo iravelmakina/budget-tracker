@@ -51,9 +51,30 @@ final class SettingsUITests: XCTestCase {
         expectation(for: emptied, evaluatedWith: storedRow)
         waitForExpectations(timeout: 5)
 
-        app.tabBars.buttons["Transactions"].tap()
-        let summary = app.staticTexts["transactions.summary"]
-        XCTAssertTrue(summary.waitForExistence(timeout: 5))
-        XCTAssertEqual(summary.label, "0 transactions")
+        // Every tab reads the same repositories, so every tab must now show nothing.
+        let expected = [
+            ("Transactions", "transactions.summary", "0 transactions"),
+            ("Categories", "categories.summary", "0 categories, 0 with a monthly budget"),
+            ("Analytics", "analytics.summary", "0 transactions this month across 0 categories")
+        ]
+        for (tab, identifier, text) in expected {
+            app.tabBars.buttons[tab].tap()
+            let summary = app.staticTexts[identifier]
+            XCTAssertTrue(summary.waitForExistence(timeout: 5), "\(tab) screen did not appear")
+            XCTAssertEqual(summary.label, text, "\(tab) still shows data")
+        }
+    }
+
+    func testClearRowIsDisabledWhenThereIsNothingToClear() {
+        app.cells["settings.clearData"].tap()
+        app.alerts["Clear all data?"].buttons["Clear"].tap()
+        let storedRow = app.cells["settings.storedData"]
+        expectation(for: NSPredicate(format: "value == %@", "0 transactions, 0 categories"), evaluatedWith: storedRow)
+        waitForExpectations(timeout: 5)
+
+        app.cells["settings.clearData"].tap()
+
+        // No second confirmation: the row is disabled once everything is cleared.
+        XCTAssertFalse(app.alerts["Clear all data?"].waitForExistence(timeout: 1))
     }
 }

@@ -16,6 +16,9 @@ final class SeedDataTests: XCTestCase {
         let categories = SeedData.categories()
         let transactions = SeedData.transactions(for: categories)
 
+        // 830.20 has no exact Double representation, so writing the seed amount as a Double literal
+        // (instead of a string) would make this fail. 1250.50 alone would not catch that.
+        XCTAssertTrue(transactions.contains { $0.amount == Decimal(string: "830.20") })
         XCTAssertTrue(transactions.contains { $0.amount == Decimal(string: "1250.50") })
     }
 }
