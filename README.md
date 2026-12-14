@@ -92,7 +92,7 @@ Changes to `Core` go through Iryna and are announced in the team chat, because e
 | Area | Owner | Folder |
 |---|---|---|
 | Transactions: list, add/edit form | Kseniia | `Features/Transactions` |
-| Categories and budgets, notifications, design system | gangstapie | `Features/Categories`, `DesignSystem` |
+| Categories and budgets, notifications, design system | Kristina | `Features/Categories`, `DesignSystem` |
 | Analytics: dashboard, charts | Kiril | `Features/Analytics` |
 | Data and infrastructure: Core, Data, App wiring, Settings, CI | Iryna | `Core`, `Data`, `App`, `Features/Settings`, `.github` |
 

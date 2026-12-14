@@ -1,6 +1,6 @@
 # Categories
 
-Owner: gangstapie
+Owner: Kristina
 Scope: category CRUD, monthly budgets, notifications at 80% and 100%, design system.
 
 Notes for this feature only (decisions, open questions, agent hints). Only the owner edits this file.
