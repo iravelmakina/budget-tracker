@@ -1,0 +1,39 @@
+# Phase 1 (Core Data) code coverage, same run as phase1-xcodebuild-test.txt
+ID Name              # Source Files Coverage         
+-- ----------------- -------------- ---------------- 
+0  BudgetTracker.app 27             94.92% (878/925) 
+
+
+# Per file
+BudgetTracker.app:
+ID Name                                                                                                                            # Functions Coverage         
+-- ------------------------------------------------------------------------------------------------------------------------------- ----------- ---------------- 
+0  BudgetTracker/Features/Categories/CategoriesViewController.swift     8           85.19% (23/27)   
+1  BudgetTracker/Core/Models/Category.swift                             1           100.00% (7/7)    
+2  BudgetTracker/Data/InMemory/InMemoryTransactionRepository.swift      9           100.00% (11/11)  
+3  BudgetTracker/App/AppDelegate.swift                                  2           100.00% (6/6)    
+4  BudgetTracker/Data/CoreData/CoreDataTransactionRepository.swift      10          100.00% (18/18)  
+5  BudgetTracker/App/AppContainer.swift                                 6           84.09% (37/44)   
+6  BudgetTracker/Data/CoreData/CoreDataStack.swift                      4           78.79% (26/33)   
+7  BudgetTracker/Data/InMemory/InMemoryStore.swift                      19          98.55% (68/69)   
+8  BudgetTracker/App/ScreenFactory.swift                                6           100.00% (34/34)  
+9  BudgetTracker/Data/InMemory/InMemoryCategoryRepository.swift         9           100.00% (15/15)  
+10 BudgetTracker/App/AppCoordinator.swift                               9           100.00% (62/62)  
+11 BudgetTracker/DesignSystem/PlaceholderView.swift                     10          84.62% (44/52)   
+12 BudgetTracker/Data/CoreData/CoreDataCategoryRepository.swift         10          100.00% (20/20)  
+13 BudgetTracker/Data/CoreData/CoreDataMapping.swift                    6           98.18% (54/55)   
+14 BudgetTracker/Features/Analytics/AnalyticsViewController.swift       8           85.19% (23/27)   
+15 BudgetTracker/Features/Analytics/AnalyticsViewModel.swift            7           100.00% (32/32)  
+16 BudgetTracker/Core/Models/Transaction.swift                          1           100.00% (9/9)    
+17 BudgetTracker/Data/SeedData.swift                                    9           96.55% (56/58)   
+18 BudgetTracker/Features/Categories/CategoriesViewModel.swift          6           100.00% (23/23)  
+19 BudgetTracker/Features/Transactions/TransactionsViewController.swift 10          89.19% (33/37)   
+20 BudgetTracker/Features/Settings/SettingsViewModel.swift              5           100.00% (22/22)  
+21 BudgetTracker/Data/CoreData/CoreDataStore.swift                      29          96.82% (152/157) 
+22 BudgetTracker/DesignSystem/UIColor+Hex.swift                         1           100.00% (12/12)  
+23 BudgetTracker/Features/Transactions/TransactionsViewModel.swift      6           100.00% (21/21)  
+24 BudgetTracker/Data/CoreData/CoreDataModel.swift                      2           100.00% (36/36)  
+25 BudgetTracker/Features/Settings/SettingsViewController.swift         8           85.19% (23/27)   
+26 BudgetTracker/App/SceneDelegate.swift                                1           100.00% (11/11)  
+
+
