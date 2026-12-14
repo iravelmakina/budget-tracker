@@ -1,10 +1,21 @@
 import Combine
 import UIKit
 
-/// Placeholder settings screen (owner: Iryna).
+/// Settings screen (owner: Iryna): a grouped table like the system Settings app.
 final class SettingsViewController: UIViewController {
+    private enum Row {
+        case baseCurrency
+        case storedData
+        case clearData
+    }
+
+    private let sections: [(title: String?, footer: String?, rows: [Row])] = [
+        ("General", "Used as the default currency for new transactions and for totals.", [.baseCurrency]),
+        ("Data", "Deletes every transaction and category on this device.", [.storedData, .clearData])
+    ]
+
     private let viewModel: SettingsViewModel
-    private let placeholderView = PlaceholderView(systemImage: "gearshape", title: "Settings")
+    private let tableView = UITableView(frame: .zero, style: .insetGrouped)
     private var cancellables = Set<AnyCancellable>()
 
     init(viewModel: SettingsViewModel) {
@@ -18,17 +29,111 @@ final class SettingsViewController: UIViewController {
     }
 
     override func loadView() {
-        view = placeholderView
+        view = tableView
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        placeholderView.messageLabel.accessibilityIdentifier = "settings.summary"
+        tableView.dataSource = self
+        tableView.delegate = self
+        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "cell")
+        tableView.accessibilityIdentifier = "settings.table"
+        bind()
+    }
 
-        viewModel.$summary
-            .sink { [weak self] text in
-                self?.placeholderView.messageLabel.text = text
-            }
+    private func bind() {
+        // Any change to the shown values redraws the (tiny) table.
+        Publishers.CombineLatest3(viewModel.$baseCurrencyCode, viewModel.$transactionCount, viewModel.$categoryCount)
+            .sink { [weak self] _ in self?.tableView.reloadData() }
             .store(in: &cancellables)
+
+        viewModel.$errorMessage
+            .compactMap { $0 }
+            .sink { [weak self] message in self?.showError(message) }
+            .store(in: &cancellables)
+    }
+
+    private func confirmClearData() {
+        let alert = UIAlertController(
+            title: "Clear all data?",
+            message: viewModel.clearDataConfirmationMessage,
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Clear", style: .destructive) { [weak self] _ in
+            self?.viewModel.clearAllData()
+        })
+        present(alert, animated: true)
+    }
+
+    private func showError(_ message: String) {
+        let alert = UIAlertController(title: "Something went wrong", message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .default) { [weak self] _ in
+            self?.viewModel.errorShown()
+        })
+        present(alert, animated: true)
+    }
+}
+
+extension SettingsViewController: UITableViewDataSource {
+    func numberOfSections(in tableView: UITableView) -> Int {
+        sections.count
+    }
+
+    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        sections[section].rows.count
+    }
+
+    func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
+        sections[section].title
+    }
+
+    func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
+        sections[section].footer
+    }
+
+    func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let cell = tableView.dequeueReusableCell(withIdentifier: "cell", for: indexPath)
+        var content = UIListContentConfiguration.valueCell()
+        cell.accessoryType = .none
+        cell.selectionStyle = .default
+        cell.accessibilityValue = nil
+
+        switch sections[indexPath.section].rows[indexPath.row] {
+        case .baseCurrency:
+            content.text = "Base currency"
+            content.secondaryText = viewModel.baseCurrencyCode
+            cell.accessoryType = .disclosureIndicator
+            cell.accessibilityIdentifier = "settings.baseCurrency"
+            cell.accessibilityValue = viewModel.baseCurrencyCode
+        case .storedData:
+            content.text = "Stored"
+            content.secondaryText = viewModel.storedDataText
+            cell.selectionStyle = .none
+            cell.accessibilityIdentifier = "settings.storedData"
+            cell.accessibilityValue = viewModel.storedDataText
+        case .clearData:
+            content = UIListContentConfiguration.cell()
+            content.text = "Clear all data"
+            content.textProperties.color = viewModel.canClearData ? .systemRed : .secondaryLabel
+            cell.accessibilityIdentifier = "settings.clearData"
+            cell.accessibilityTraits = viewModel.canClearData ? .button : [.button, .notEnabled]
+        }
+        cell.contentConfiguration = content
+        return cell
+    }
+}
+
+extension SettingsViewController: UITableViewDelegate {
+    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        tableView.deselectRow(at: indexPath, animated: true)
+        switch sections[indexPath.section].rows[indexPath.row] {
+        case .baseCurrency:
+            viewModel.baseCurrencyTapped()
+        case .clearData where viewModel.canClearData:
+            confirmClearData()
+        default:
+            break
+        }
     }
 }
