@@ -1,0 +1,99 @@
+# Local test run
+# Date: 2026-12-14 07:48 UTC
+# Commit: d9ffa6f (branch infra/artifacts, same code as main)
+# Xcode 26.6 Build version 17F113 
+# Simulator: iPhone 17, booted first with: xcrun simctl bootstatus "iPhone 17" -b
+# Command:
+# xcodebuild -project BudgetTracker.xcodeproj -scheme BudgetTracker -destination 'platform=iOS Simulator,name=iPhone 17' -enableCodeCoverage YES -resultBundlePath build/tests.xcresult test
+# Only the Test Suite / Test Case / summary lines of the full xcodebuild output are kept.
+
+Test Suite 'All tests' started at 2026-12-14 08:48:09.954.
+Test Suite 'BudgetTrackerTests.xctest' started at 2026-12-14 08:48:09.955.
+Test Suite 'AppCoordinatorTests' started at 2026-12-14 08:48:09.955.
+Test Case '-[BudgetTrackerTests.AppCoordinatorTests testScreensAreDeallocatedWhenTheWindowIsTornDown]' started.
+Test Case '-[BudgetTrackerTests.AppCoordinatorTests testScreensAreDeallocatedWhenTheWindowIsTornDown]' passed (0.113 seconds).
+Test Case '-[BudgetTrackerTests.AppCoordinatorTests testStartShowsFourTabsInOrder]' started.
+Test Case '-[BudgetTrackerTests.AppCoordinatorTests testStartShowsFourTabsInOrder]' passed (0.009 seconds).
+Test Suite 'AppCoordinatorTests' passed at 2026-12-14 08:48:10.078.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.122 (0.123) seconds
+Test Suite 'FeatureViewModelTests' started at 2026-12-14 08:48:10.078.
+Test Case '-[BudgetTrackerTests.FeatureViewModelTests testAddTappedCallsCoordinatorClosure]' started.
+Test Case '-[BudgetTrackerTests.FeatureViewModelTests testAddTappedCallsCoordinatorClosure]' passed (0.000 seconds).
+Test Case '-[BudgetTrackerTests.FeatureViewModelTests testAnalyticsCountsOnlyThisMonth]' started.
+Test Case '-[BudgetTrackerTests.FeatureViewModelTests testAnalyticsCountsOnlyThisMonth]' passed (0.000 seconds).
+Test Case '-[BudgetTrackerTests.FeatureViewModelTests testCategoriesSummaryCountsBudgets]' started.
+Test Case '-[BudgetTrackerTests.FeatureViewModelTests testCategoriesSummaryCountsBudgets]' passed (0.001 seconds).
+Test Case '-[BudgetTrackerTests.FeatureViewModelTests testSettingsSummaryShowsStoredCounts]' started.
+Test Case '-[BudgetTrackerTests.FeatureViewModelTests testSettingsSummaryShowsStoredCounts]' passed (0.000 seconds).
+Test Case '-[BudgetTrackerTests.FeatureViewModelTests testTransactionsSummaryFollowsRepository]' started.
+Test Case '-[BudgetTrackerTests.FeatureViewModelTests testTransactionsSummaryFollowsRepository]' passed (0.000 seconds).
+Test Case '-[BudgetTrackerTests.FeatureViewModelTests testViewModelsAreDeallocatedWhileRepositoriesLive]' started.
+Test Case '-[BudgetTrackerTests.FeatureViewModelTests testViewModelsAreDeallocatedWhileRepositoriesLive]' passed (0.000 seconds).
+Test Suite 'FeatureViewModelTests' passed at 2026-12-14 08:48:10.082.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Suite 'InMemoryCategoryRepositoryTests' started at 2026-12-14 08:48:10.082.
+Test Case '-[BudgetTrackerTests.InMemoryCategoryRepositoryTests testCRUDRoundTrip]' started.
+Test Case '-[BudgetTrackerTests.InMemoryCategoryRepositoryTests testCRUDRoundTrip]' passed (0.001 seconds).
+Test Case '-[BudgetTrackerTests.InMemoryCategoryRepositoryTests testDeleteAllEmptiesTheStore]' started.
+Test Case '-[BudgetTrackerTests.InMemoryCategoryRepositoryTests testDeleteAllEmptiesTheStore]' passed (0.000 seconds).
+Test Case '-[BudgetTrackerTests.InMemoryCategoryRepositoryTests testFetchAllIsSortedByNameIgnoringCase]' started.
+Test Case '-[BudgetTrackerTests.InMemoryCategoryRepositoryTests testFetchAllIsSortedByNameIgnoringCase]' passed (0.000 seconds).
+Test Case '-[BudgetTrackerTests.InMemoryCategoryRepositoryTests testUnknownIDThrowsNotFound]' started.
+Test Case '-[BudgetTrackerTests.InMemoryCategoryRepositoryTests testUnknownIDThrowsNotFound]' passed (0.001 seconds).
+Test Suite 'InMemoryCategoryRepositoryTests' passed at 2026-12-14 08:48:10.085.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'InMemoryTransactionRepositoryTests' started at 2026-12-14 08:48:10.085.
+Test Case '-[BudgetTrackerTests.InMemoryTransactionRepositoryTests testAddThenFetchReturnsTheTransaction]' started.
+Test Case '-[BudgetTrackerTests.InMemoryTransactionRepositoryTests testAddThenFetchReturnsTheTransaction]' passed (0.000 seconds).
+Test Case '-[BudgetTrackerTests.InMemoryTransactionRepositoryTests testAddWithExistingIDThrowsDuplicate]' started.
+Test Case '-[BudgetTrackerTests.InMemoryTransactionRepositoryTests testAddWithExistingIDThrowsDuplicate]' passed (0.000 seconds).
+Test Case '-[BudgetTrackerTests.InMemoryTransactionRepositoryTests testChangesSendsCurrentValueThenEveryWrite]' started.
+Test Case '-[BudgetTrackerTests.InMemoryTransactionRepositoryTests testChangesSendsCurrentValueThenEveryWrite]' passed (0.000 seconds).
+Test Case '-[BudgetTrackerTests.InMemoryTransactionRepositoryTests testConcurrentWritesAreAllStored]' started.
+Test Case '-[BudgetTrackerTests.InMemoryTransactionRepositoryTests testConcurrentWritesAreAllStored]' passed (0.002 seconds).
+Test Case '-[BudgetTrackerTests.InMemoryTransactionRepositoryTests testDeleteAllEmptiesTheStore]' started.
+Test Case '-[BudgetTrackerTests.InMemoryTransactionRepositoryTests testDeleteAllEmptiesTheStore]' passed (0.000 seconds).
+Test Case '-[BudgetTrackerTests.InMemoryTransactionRepositoryTests testDeleteRemovesAndUnknownIDThrows]' started.
+Test Case '-[BudgetTrackerTests.InMemoryTransactionRepositoryTests testDeleteRemovesAndUnknownIDThrows]' passed (0.000 seconds).
+Test Case '-[BudgetTrackerTests.InMemoryTransactionRepositoryTests testFetchAllIsSortedNewestFirst]' started.
+Test Case '-[BudgetTrackerTests.InMemoryTransactionRepositoryTests testFetchAllIsSortedNewestFirst]' passed (0.000 seconds).
+Test Case '-[BudgetTrackerTests.InMemoryTransactionRepositoryTests testUpdateReplacesStoredValue]' started.
+Test Case '-[BudgetTrackerTests.InMemoryTransactionRepositoryTests testUpdateReplacesStoredValue]' passed (0.000 seconds).
+Test Case '-[BudgetTrackerTests.InMemoryTransactionRepositoryTests testUpdateUnknownIDThrowsNotFound]' started.
+Test Case '-[BudgetTrackerTests.InMemoryTransactionRepositoryTests testUpdateUnknownIDThrowsNotFound]' passed (0.000 seconds).
+Test Case '-[BudgetTrackerTests.InMemoryTransactionRepositoryTests testWriteFromBackgroundThreadIsDeliveredOnMainThread]' started.
+Test Case '-[BudgetTrackerTests.InMemoryTransactionRepositoryTests testWriteFromBackgroundThreadIsDeliveredOnMainThread]' passed (0.003 seconds).
+Test Suite 'InMemoryTransactionRepositoryTests' passed at 2026-12-14 08:48:10.096.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.008 (0.011) seconds
+Test Suite 'SeedDataTests' started at 2026-12-14 08:48:10.096.
+Test Case '-[BudgetTrackerTests.SeedDataTests testDecimalAmountsStayExact]' started.
+Test Case '-[BudgetTrackerTests.SeedDataTests testDecimalAmountsStayExact]' passed (0.000 seconds).
+Test Case '-[BudgetTrackerTests.SeedDataTests testEverySeedTransactionPointsToASeedCategory]' started.
+Test Case '-[BudgetTrackerTests.SeedDataTests testEverySeedTransactionPointsToASeedCategory]' passed (0.000 seconds).
+Test Suite 'SeedDataTests' passed at 2026-12-14 08:48:10.097.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'UIColorHexTests' started at 2026-12-14 08:48:10.097.
+Test Case '-[BudgetTrackerTests.UIColorHexTests testParsesHexWithAndWithoutHash]' started.
+Test Case '-[BudgetTrackerTests.UIColorHexTests testParsesHexWithAndWithoutHash]' passed (0.001 seconds).
+Test Case '-[BudgetTrackerTests.UIColorHexTests testRejectsInvalidText]' started.
+Test Case '-[BudgetTrackerTests.UIColorHexTests testRejectsInvalidText]' passed (0.000 seconds).
+Test Suite 'UIColorHexTests' passed at 2026-12-14 08:48:10.099.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'BudgetTrackerTests.xctest' passed at 2026-12-14 08:48:10.099.
+	 Executed 26 tests, with 0 failures (0 unexpected) in 0.137 (0.144) seconds
+Test Suite 'All tests' passed at 2026-12-14 08:48:10.099.
+	 Executed 26 tests, with 0 failures (0 unexpected) in 0.137 (0.145) seconds
+Test Suite 'All tests' started at 2026-12-14 08:48:13.345.
+Test Suite 'BudgetTrackerUITests.xctest' started at 2026-12-14 08:48:13.345.
+Test Suite 'TabNavigationUITests' started at 2026-12-14 08:48:13.345.
+Test Case '-[BudgetTrackerUITests.TabNavigationUITests testAddButtonOpensAddTransactionScreen]' started.
+Test Case '-[BudgetTrackerUITests.TabNavigationUITests testAddButtonOpensAddTransactionScreen]' passed (5.489 seconds).
+Test Case '-[BudgetTrackerUITests.TabNavigationUITests testEveryTabShowsItsScreenWithSeedData]' started.
+Test Case '-[BudgetTrackerUITests.TabNavigationUITests testEveryTabShowsItsScreenWithSeedData]' passed (15.648 seconds).
+Test Suite 'TabNavigationUITests' passed at 2026-12-14 08:48:34.485.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 21.137 (21.140) seconds
+Test Suite 'BudgetTrackerUITests.xctest' passed at 2026-12-14 08:48:34.486.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 21.137 (21.141) seconds
+Test Suite 'All tests' passed at 2026-12-14 08:48:34.487.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 21.137 (21.142) seconds
+** TEST SUCCEEDED **

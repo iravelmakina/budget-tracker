@@ -104,3 +104,17 @@ App line coverage: 0.95287958115183247 (minimum 0.50)
 gate exit=0
 ```
 Run against a missing result bundle, the gate exits 1 as it should. Pass/fail on GitHub is recorded below once the first run finishes.
+
+**CI result on GitHub (added later).** Both runs succeeded on `macos-15` with Xcode 26.3. PR #1: https://github.com/iravelmakina/budget-tracker/actions/runs/49233859497. `main` after the merge: https://github.com/iravelmakina/budget-tracker/actions/runs/49234464132, whose log shows `BudgetTracker.app 21 95.29% (546/573)` and `App line coverage: 0.95287958115183247 (minimum 0.50)`.
+
+## 2026-12-14: artifacts folder (Iryna, Claude Code / Claude Opus 5.5)
+
+**Task.** Back the worklog with evidence. The syllabus asks for "selected exported sessions or artifacts"; HW3 and HW5 treated artifacts as optional. Decision (Iryna): artifacts only, no raw session exports, because those contain private data that would need redacting.
+
+**Done.**
+- Ran the README command locally on `infra/artifacts` (same code as `main` at `d9ffa6f`), after `xcrun simctl bootstatus "iPhone 17" -b`. Result: `** TEST SUCCEEDED **`, 26 unit + 2 UI tests, 0 failures.
+- `artifacts/xcodebuild-test.txt`: the Test Suite / Test Case / summary lines from that run (57 test-case lines).
+- `artifacts/coverage.txt`: `xccov` target and per-file reports from that run, 95.29% (546/573).
+- `artifacts/README.md`: what each file is, plus links to the two successful CI runs.
+
+**Checked.** A first scan found one local DerivedData path in `coverage.txt`. I replaced it with `BudgetTracker.app:`. A second scan with `grep -nE "/Users/|temp|headway|sesskey|@|DerivedData" artifacts/*.txt` found nothing.
