@@ -29,6 +29,7 @@ final class AnalyticsDashboardViewModelTests: XCTestCase {
         transactions: InMemoryTransactionRepository = InMemoryTransactionRepository(),
         categories: InMemoryCategoryRepository = InMemoryCategoryRepository(),
         settings: InMemorySettingsRepository = InMemorySettingsRepository(),
+        rates: ExchangeRateService? = nil,
         queue: DispatchQueue = DispatchQueue(label: "test.analytics.aggregation")
     ) -> AnalyticsDashboardViewModel {
         let now = self.now!
@@ -36,6 +37,7 @@ final class AnalyticsDashboardViewModelTests: XCTestCase {
             transactionRepository: transactions,
             categoryRepository: categories,
             settingsRepository: settings,
+            exchangeRateService: rates,
             aggregationQueue: queue,
             now: { now },
             calendar: calendar,
@@ -153,12 +155,12 @@ final class AnalyticsDashboardViewModelTests: XCTestCase {
         try transactions.add(Transaction(amount: 250, currencyCode: "UAH", type: .income, categoryID: UUID(), date: now))
         try transactions.add(Transaction(amount: 40, currencyCode: "EUR", type: .expense, categoryID: UUID(), date: now))
         let withIncome = try XCTUnwrap(waitForContent(of: viewModel) { $0.incomeText.contains("250") && $0.skippedText != nil })
-        XCTAssertEqual(withIncome.skippedText, "1 record in another currency is not counted.")
+        XCTAssertEqual(withIncome.skippedText, "1 record in another currency is not counted: no exchange rate for it.")
 
         settings.setBaseCurrency("EUR")
         let inEuro = try XCTUnwrap(waitForContent(of: viewModel) { $0.expensesText.contains("40") })
         XCTAssertEqual(plain(inEuro.expensesText), "€40.00")
-        XCTAssertEqual(inEuro.skippedText, "1 record in another currency is not counted.")
+        XCTAssertEqual(inEuro.skippedText, "1 record in another currency is not counted: no exchange rate for it.")
     }
 
     func testTrendsTappedCallsCoordinatorClosure() {
@@ -186,5 +188,35 @@ final class AnalyticsDashboardViewModelTests: XCTestCase {
         }
 
         XCTAssertNil(weakViewModel)
+    }
+
+    func testOtherCurrenciesAreConvertedOnceRatesArrive() throws {
+        let transactions = InMemoryTransactionRepository(seed: [
+            Transaction(amount: 100, currencyCode: "UAH", type: .expense, categoryID: UUID(), date: now),
+            Transaction(amount: 10, currencyCode: "EUR", type: .expense, categoryID: UUID(), date: now)
+        ])
+        let rates = ExchangeRates(date: now, uahPerUnit: ["EUR": 48])
+        let viewModel = makeViewModel(transactions: transactions, rates: FixedExchangeRateService(rates: rates))
+
+        let converted = try XCTUnwrap(waitForContent(of: viewModel) { $0.convertedText != nil })
+
+        XCTAssertEqual(plain(converted.expensesText), "UAH 580.00")
+        XCTAssertNil(converted.skippedText)
+    }
+
+    func testFailingRatesKeepTheBaseCurrencyOnlyTotals() throws {
+        let transactions = InMemoryTransactionRepository(seed: [
+            Transaction(amount: 100, currencyCode: "UAH", type: .expense, categoryID: UUID(), date: now),
+            Transaction(amount: 10, currencyCode: "EUR", type: .expense, categoryID: UUID(), date: now)
+        ])
+        let viewModel = makeViewModel(
+            transactions: transactions,
+            rates: FixedExchangeRateService(error: .network("offline"))
+        )
+
+        let content = try XCTUnwrap(waitForContent(of: viewModel) { $0.skippedText != nil })
+
+        XCTAssertEqual(plain(content.expensesText), "UAH 100.00")
+        XCTAssertNil(content.convertedText)
     }
 }

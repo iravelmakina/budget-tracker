@@ -56,15 +56,15 @@ BudgetTracker/
     Categories/
     Analytics/
     Settings/
-  Data/           CoreData/ (the app's storage), Settings/ (UserDefaults), InMemory/ (test fakes, UI-test launches and the fallback if the store can't open), seed data
-  Core/           models (Transaction, Category) and repository protocols. The shared contract.
+  Data/           CoreData/ (the app's storage), Settings/ (UserDefaults), Network/ (NBU exchange-rate API), InMemory/ (test fakes, UI-test launches and the fallback if the store can't open), seed data
+  Core/           models (Transaction, Category, ExchangeRates) and repository/service protocols. The shared contract.
   DesignSystem/   Palette (Dark Mode colours), Typography (Dynamic Type), Spacing, reusable views (CategoryIconView, BudgetProgressView, CardView)
 BudgetTrackerTests/     unit tests (XCTest)
 BudgetTrackerUITests/   UI tests (XCUITest)
 ```
 
 Rules:
-- `Features` use only the protocols in `Core` (`TransactionRepository`, `CategoryRepository`, `SettingsRepository`), never a concrete store.
+- `Features` use only the protocols in `Core` (`TransactionRepository`, `CategoryRepository`, `SettingsRepository`, `ExchangeRateService`), never a concrete store or URLSession.
 - View controllers don't navigate. They call their view model, the view model calls a closure, and the feature's coordinator (e.g. `TransactionsCoordinator`) pushes the next screen. `AppCoordinator` only builds the tabs and starts the four feature coordinators, as in the 23 Nov lecture ("main coordinator… switching between those subcoordinators").
 - View models don't import UIKit. They expose state as `@Published` properties.
 - Escaping closures and Combine `sink`s capture `[weak self]`.
@@ -78,7 +78,17 @@ Rules:
 - `changes: AnyPublisher<[Model], Never>` sends the full current list on subscribe and again after every write, **always on the main thread**.
 - `SettingsRepository`: `baseCurrencyCode` ("UAH" by default), `baseCurrencyChanges` (same delivery rules), `setBaseCurrency(_:)`. Use it, for example, as the default currency of a new transaction or for Analytics totals. It's in `AppContainer.settingsRepository`; in tests, use `InMemorySettingsRepository`.
 
+- `ExchangeRateService`: `latestRates()` → `AnyPublisher<ExchangeRates, ExchangeRateError>`, one value then finished (or a failure), **on the main thread**. `ExchangeRates` holds how many UAH one unit of each currency costs (UAH is 1) and does the maths: `convert(_:from:to:)` and `price(of:in:)` return `Decimal?` (`nil` for an unknown currency). Errors: `.network(reason)`, `.badStatus(code)`, `.invalidResponse`, each with a readable `localizedDescription`. Use it, for example, for Analytics totals in the base currency.
+
 Changes to `Core` go through Iryna and are announced in the team chat, because everyone compiles against it.
+
+## Exchange rates
+
+- Source: the National Bank of Ukraine's public API (`bank.gov.ua/NBUStatService/v1/statdirectory/exchange?json`), no key. It gives every rate against UAH, the app's default currency.
+- `Data/Network/NBUExchangeRateService.swift`: `URLSession.dataTaskPublisher` (Combine); the answer is checked and decoded off the main thread and delivered on main. Rates are turned into `Decimal` from their text, so `45.3354` stays exact.
+- Cache: the last good rates are kept in memory and in `UserDefaults`. For an hour they are used without any request; after that a new request is made, and if it fails, the last good rates are shown instead of an error (works offline).
+- Settings shows the rates in the base currency (pull down to refresh).
+- Tests never use the network: the client is tested with a mocked `URLProtocol` and a fixed clock, and unit tests and `-uiTesting` launches get `FixedExchangeRateService` (NBU rates of 15.12.2026).
 
 ## Storage
 

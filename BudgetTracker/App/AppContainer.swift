@@ -13,6 +13,7 @@ final class AppContainer {
     let transactionRepository: TransactionRepository
     let categoryRepository: CategoryRepository
     let settingsRepository: SettingsRepository
+    let exchangeRateService: ExchangeRateService
     /// Budget alerts at 80% / 100%. The real one only on device: under tests a permission prompt would block the UI.
     let budgetNotifier: BudgetNotificationScheduling
 
@@ -20,11 +21,13 @@ final class AppContainer {
         transactionRepository: TransactionRepository,
         categoryRepository: CategoryRepository,
         settingsRepository: SettingsRepository = InMemorySettingsRepository(),
+        exchangeRateService: ExchangeRateService = FixedExchangeRateService(),
         budgetNotifier: BudgetNotificationScheduling = NoBudgetNotifications()
     ) {
         self.transactionRepository = transactionRepository
         self.categoryRepository = categoryRepository
         self.settingsRepository = settingsRepository
+        self.exchangeRateService = exchangeRateService
         self.budgetNotifier = budgetNotifier
     }
 
@@ -32,6 +35,7 @@ final class AppContainer {
     /// - On a device or simulator: an SQLite store in Application Support, seeded with demo data on first launch.
     /// - Under UI tests (`-uiTesting`) or unit tests: an in-memory store, seeded every time, so runs don't affect each other.
     /// Settings: UserDefaults on device, in memory under tests (a test picking EUR must not change the real setting).
+    /// Exchange rates: the NBU API on device; fixed rates under tests, so no test depends on the network.
     static func makeDefault(
         arguments: [String] = ProcessInfo.processInfo.arguments,
         environment: [String: String] = ProcessInfo.processInfo.environment,
@@ -45,6 +49,7 @@ final class AppContainer {
                 transactionRepository: CoreDataTransactionRepository(stack: stack),
                 categoryRepository: CoreDataCategoryRepository(stack: stack),
                 settingsRepository: isTesting ? InMemorySettingsRepository() : UserDefaultsSettingsRepository(defaults: defaults),
+                exchangeRateService: isTesting ? FixedExchangeRateService() : NBUExchangeRateService(defaults: defaults),
                 budgetNotifier: isTesting ? NoBudgetNotifications() : UserNotificationBudgetScheduler.live()
             )
             if isTesting {

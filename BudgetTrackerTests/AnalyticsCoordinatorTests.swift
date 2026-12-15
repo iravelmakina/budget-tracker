@@ -10,7 +10,8 @@ final class AnalyticsCoordinatorTests: XCTestCase {
             navigationController: UINavigationController(),
             transactionRepository: InMemoryTransactionRepository(seed: SeedData.transactions(for: categories)),
             categoryRepository: InMemoryCategoryRepository(seed: categories),
-            settingsRepository: InMemorySettingsRepository()
+            settingsRepository: InMemorySettingsRepository(),
+            exchangeRateService: FixedExchangeRateService()
         )
     }
 

@@ -39,6 +39,7 @@ struct AnalyticsContent: Equatable {
     let slices: [AnalyticsSlice]
     let emptyText: String?
     let skippedText: String?
+    let convertedText: String?
     let trendTitle: String
     let trendScaleText: String
     let trendBars: [AnalyticsBar]
@@ -56,6 +57,7 @@ struct AnalyticsContentBuilder {
     private let fullMonthFormatter: DateFormatter
     private let shortMonthFormatter: DateFormatter
     private let yearFormatter: DateFormatter
+    private let dayFormatter: DateFormatter
 
     init(calendar: Calendar = .current, locale: Locale = .current) {
         self.calendar = calendar
@@ -63,6 +65,7 @@ struct AnalyticsContentBuilder {
         fullMonthFormatter = Self.makeFormatter(template: "LLLL", calendar: calendar, locale: locale)
         shortMonthFormatter = Self.makeFormatter(template: "LLL", calendar: calendar, locale: locale)
         yearFormatter = Self.makeFormatter(template: "y", calendar: calendar, locale: locale)
+        dayFormatter = Self.makeFormatter(template: "d MMM y", calendar: calendar, locale: locale)
     }
 
     func content(for report: AnalyticsReport, currencyCode: String, currentMonth: Date) -> AnalyticsContent {
@@ -99,6 +102,7 @@ struct AnalyticsContentBuilder {
             slices: slices(for: report.categories, currencyCode: currencyCode),
             emptyText: emptyText(for: report),
             skippedText: skippedText(report.skippedTransactionCount),
+            convertedText: convertedText(report.convertedTransactionCount, ratesDate: report.ratesDate),
             trendTitle: trendTitle(report.trend),
             trendScaleText: trendScaleText(report.trend),
             trendBars: bars(for: report.trend, selectedMonth: report.month, currencyCode: currencyCode)
@@ -221,9 +225,18 @@ struct AnalyticsContentBuilder {
     private func skippedText(_ count: Int) -> String? {
         switch count {
         case 0: return nil
-        case 1: return "1 record in another currency is not counted."
-        default: return "\(count) records in other currencies are not counted."
+        case 1: return "1 record in another currency is not counted: no exchange rate for it."
+        default: return "\(count) records in other currencies are not counted: no exchange rate for them."
         }
+    }
+
+    private func convertedText(_ count: Int, ratesDate: Date?) -> String? {
+        guard count > 0, let ratesDate else { return nil }
+        let day = dayFormatter.string(from: ratesDate)
+        if count == 1 {
+            return "1 record in another currency is converted at the NBU rate for \(day)."
+        }
+        return "\(count) records in other currencies are converted at NBU rates for \(day)."
     }
 
     private func trendTitle(_ trend: [MonthTotals]) -> String {
