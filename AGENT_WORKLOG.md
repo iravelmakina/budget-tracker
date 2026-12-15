@@ -282,6 +282,45 @@ README command: ** TEST SUCCEEDED **, 64 tests, 0 failures
 
 **Not done.** Not pushed; Iryna opens the PR.
 
+## 2026-12-14: Analytics dashboard and charts (Kiril, Claude Code / Claude Opus 5.5)
+
+**Task.** The Analytics part of the team split: a monthly dashboard (income, expenses, balance, month switcher), a pie chart by category and a bar chart by month, aggregation off the main thread, and tests for the aggregation (sums, month boundaries, empty data, comparison with the previous month). Rules from Kiril: no comments in code, UIKit only, no Swift Charts, only the Analytics part unless something else is needed, local commits only. Branch `analytics/dashboard` from `main` (`1c28810`).
+
+**Decisions (agreed with Kiril before coding).**
+- Only base-currency transactions are counted; others are reported as "N records in other currencies are not counted". There were no exchange rates in `main`.
+- Charts are drawn with `CAShapeLayer`, not DGCharts, so no SPM or project change for a library.
+- The screens first followed Kiril's reference board ("Lime Tech"). After seeing the Transactions screens (PR #9), Kiril asked for one style across the app, so Analytics was moved to the system style Transactions uses (grouped background, large title, system fonts, monospaced money, `systemGreen` income, category colors and icons), and the app icon was redrawn to match.
+
+**Done.**
+- `AnalyticsService` (pure, `Decimal`), `AnalyticsContentBuilder`, `AnalyticsDashboardViewModel`: `CombineLatest4` → `receive(on:)` an injected serial queue → aggregation → `receive(on: .main)`, `[weak self]` in sinks.
+- Dashboard and Trends screens, `DonutChartView` and `BarChartView` on `CAShapeLayer` (animated, skipped with Reduce Motion, VoiceOver labels, Dynamic Type, dark mode). Trends is pushed only by `AnalyticsCoordinator`.
+- `origin/main` (PR #7) merged into the branch; the only conflict was this log, both entries kept.
+- Outside the Analytics folder, each needed for the feature: one line in `AppCoordinator` (passes `settingsRepository`); the placeholder checks in `FeatureViewModelTests`, `FeatureCoordinatorTests`, `TabNavigationUITests` and `SettingsUITests` now look at the new screen (README rule 6); an app icon (`Assets.xcassets`, `ASSETCATALOG_COMPILER_APPICON_NAME` in the project), asked for by Kiril.
+- Tests: `AnalyticsServiceTests` (11), `AnalyticsContentBuilderTests` (9), `AnalyticsDashboardViewModelTests` (7), `AnalyticsChartViewsTests` (9), `AnalyticsCoordinatorTests` (4), `AnalyticsUITests` (2).
+
+**Problems found on the way.**
+- A view model test first failed by a race in the test itself (it checked the state between two inserts); the wait condition was fixed.
+- With `[weak self]` removed from the view model's sink, `testViewModelIsDeallocatedWhileRepositoriesLive` failed with `XCTAssertNil failed: "BudgetTracker.AnalyticsDashboardViewModel"`, so the test catches a leak. The file was restored.
+- On the simulator the "0" label of the bar chart overlapped the December bar; it was removed. Months without income showed a green "+0.00"; zero is now plain and grey.
+- After the restyle, a full run failed twice: `CoreDataRepositoryTests.testStoreIsReleasedWhileItsMainThreadUpdateIsStillQueued` (the flaky test fixed in PR #7, not yet on this branch, so `main` was merged), and `AnalyticsUITests.testSwitchingMonthAndOpeningTrends`, which tapped Trends while the list could still be scrolling; it now waits until the button is hittable.
+
+**Run** (CLAUDE.md command, iPhone 17 simulator, final state of the branch):
+```
+Executed 97 tests, with 0 failures (0 unexpected)
+Executed 8 tests, with 0 failures (0 unexpected)
+** TEST SUCCEEDED **
+0  BudgetTracker.app 42             95.19% (2553/2682)
+```
+The screens were also checked by hand on the simulator in light and dark mode next to Settings (month switch, Trends, icon on the home screen). CI has not run: the branch is not pushed.
+
+**Reviewed.** Kiril reviewed each stage before the next one and approved the commits `6773f3f`, `60b03ee`, `10b1a75`, `986024c`, `ec85128`, `dd63832` and `d74a140` (the restyle), checked the screens on the simulator, and asked for the branch to be pushed.
+
+**Зміни автора:** …
+
+**Not done.**
+- Converting other currencies once exchange rates (PR #8) are in `main`.
+- Tell the team about the shared changes: the `settingsRepository` line in `AppCoordinator` (Iryna) and the app icon setting in the project file.
+
 ## 2026-12-14: Categories and budgets, notifications, design system (Kristina, Claude Code / Claude Opus 5.5)
 
 **Task.** Kristina's part of the task: a category list (CRUD, icon and colour choice) and a monthly limit screen with a progress bar; remaining, percentage used and overspending; local notifications at 80% and 100% of a limit, scheduled asynchronously with `UNUserNotificationCenter`; tests for the budget maths and its edge cases (zero limit, overspending, new month) and for the notification trigger with a mock; the shared design system (colours, fonts, reusable components, Dark Mode, Dynamic Type). Branch `feature/categories`, not committed or pushed (Kristina's instruction).

@@ -64,7 +64,8 @@ final class AppCoordinator {
         let analytics = AnalyticsCoordinator(
             navigationController: makeNavigationController(for: .analytics),
             transactionRepository: container.transactionRepository,
-            categoryRepository: container.categoryRepository
+            categoryRepository: container.categoryRepository,
+            settingsRepository: container.settingsRepository
         )
         let settings = SettingsCoordinator(
             navigationController: makeNavigationController(for: .settings),

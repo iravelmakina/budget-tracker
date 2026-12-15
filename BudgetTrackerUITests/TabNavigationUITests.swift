@@ -18,7 +18,7 @@ final class TabNavigationUITests: XCTestCase {
         // The element that proves each tab's screen is showing.
         let screens: [(tab: String, element: XCUIElement)] = [
             ("Categories", app.staticTexts["categories.summary"]),
-            ("Analytics", app.staticTexts["analytics.summary"]),
+            ("Analytics", app.descendants(matching: .any)["analytics.balance"]),
             ("Settings", app.cells["settings.baseCurrency"]),
             ("Transactions", app.tables["transactions.list"])
         ]
